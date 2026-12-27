@@ -28,7 +28,10 @@ const Letters = ({ text }: { text: string }) => (
   </>
 );
 
-/** Black, typed words, a pixel hand, one real click, and the hole it makes. */
+/**
+ * Black, a pixel hand, one real click, the typed words, and the hole that opens.
+ * The typing comes after the click because no browser lets a page make a sound before it.
+ */
 export function Intro({ ready, onOpen, onDone }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const press = useRef<(byKey: boolean) => void>(() => {});
@@ -47,21 +50,26 @@ export function Intro({ ready, onOpen, onDone }: Props) {
     const dot = find<HTMLElement>(".intro__dot"), black = find<HTMLElement>(".intro__black"), edge = find<SVGPathElement>(".intro__rim path");
     const hand = find<HTMLCanvasElement>(".intro__hand");
     const still = prefersReduced();
-    let stage: "typing" | "waiting" | "pressed" | "gone" = "typing";
+    let stage: "setting" | "waiting" | "typing" | "pressed" | "gone" = "setting";
     const machine = still ? null : new Typewriter();
     let live = true;
     let byKey = false;
+    /** A click that came before there was anything to click on. */
+    let early: boolean | null = null;
     let typing: gsap.core.Timeline | null = null;
     let tapping: gsap.core.Timeline | null = null;
     let opening: gsap.core.Timeline | null = null;
     let blink: gsap.core.Tween | null = null;
 
-    const view = { w: 0, h: 0, px: 6 };
+    /** drop: how far below the centre the pixel waits, so that the hand and its words stand in the middle. */
+    const view = { w: 0, h: 0, px: 6, drop: 0 };
     const measure = () => {
       view.w = el.clientWidth;
       view.h = el.clientHeight;
       view.px = Math.min(9, Math.max(5, Math.round(Math.min(view.w, view.h * 1.3) / 125)));
+      view.drop = still ? 0 : view.px * 15;
       el.style.setProperty("--px", `${view.px}px`);
+      el.style.setProperty("--drop", `${view.drop}px`);
     };
     measure();
 
@@ -89,7 +97,7 @@ export function Intro({ ready, onOpen, onDone }: Props) {
     const REST = 3;
     const lift = (cells: number) => { hand.style.setProperty("--lift", String(cells)); };
     const wait = () => {
-      if (stage !== "typing") return;
+      if (stage !== "setting") return;
       stage = "waiting";
       el.classList.add("is-waiting");
       if (still) return;
@@ -102,11 +110,11 @@ export function Intro({ ready, onOpen, onDone }: Props) {
       blink = gsap.to(dot, { opacity: 0.35, duration: 0.01, repeat: -1, repeatDelay: 0.55, yoyo: true });
     };
 
-    /** The last scene of the waiting: the pixel in the exact centre, the hand above it, the name below. */
+    /** The pixel, and the hand above it. */
     const settle = () => {
-      const { w, h, px } = view;
+      const { w, h, px, drop } = view;
       title.style.transform = text.style.transform = "";
-      block(w / 2 - px, h / 2 - px, px * 2, px * 2);
+      block(w / 2 - px, h / 2 - px + drop, px * 2, px * 2);
     };
 
     /** Uneven typing can be heard. The cursor blinks until the room behind has finished loading, but never for long. */
@@ -119,7 +127,7 @@ export function Intro({ ready, onOpen, onDone }: Props) {
         const now = performance.now();
         if (now - last > 50 || !isReady.current) quiet = now;
         last = now;
-        if (now - quiet > 320 || now - since > 2500) {
+        if (now - quiet > 120 || now - since > 2500) {
           dot.style.opacity = "1";
           gsap.ticker.remove(look);
           return void tl.play();
@@ -130,43 +138,72 @@ export function Intro({ ready, onOpen, onDone }: Props) {
       gsap.ticker.add(look);
     };
 
+    /** The first scene: nothing at all, then the red pixel, then the hand and what it asks for. */
     const intro = () => {
       // The first letter ever drawn is slow to draw. It is done here, before anything is shown, so the rhythm holds.
       Object.values(lines).forEach((l) => [0.4, 1.4, 0].forEach((at) => l.show(at)));
       const tl = gsap.timeline({ onComplete: wait });
       typing = tl;
+      settle();
+      tl.set(dot, { opacity: 1 }, 0.4).set(dot, { opacity: 0 }, 0.62).set(dot, { opacity: 1 }, 0.76);
+      const grow = { part: 0 };
+      tl.to(grow, { part: 1, duration: 0.38, ease: "none", onUpdate: () => drawHand(hand, grow.part) }, 0.9);
+      tl.add(() => {
+        lines.ask.show(lines.ask.length);
+        el.classList.add("can-skip");
+      }, 1.2);
+      if (early !== null) press.current(early);
+    };
+
+    /** The click was made: the hand goes, the pixel becomes the cursor, and the machine types. */
+    const tell = () => {
+      const pixel = () => ({ x: gsap.getProperty(dot, "x"), y: gsap.getProperty(dot, "y"), scaleX: gsap.getProperty(dot, "scaleX"), scaleY: gsap.getProperty(dot, "scaleY") });
+      const tl = gsap.timeline({ onComplete: enter });
+      typing = tl;
+      const from = pixel();
       follow(lines.name, title);
+      const to = pixel();
+      gsap.set(dot, from);
+      const GO = 0.26;
+      const grow = { part: 1 };
+      tl.add(() => el.classList.add("is-telling"), GO);
+      tl.to(grow, { part: 0, duration: 0.18, ease: "none", onUpdate: () => drawHand(hand, grow.part) }, GO);
+      tl.fromTo(dot, from, { ...to, duration: 0.32, ease: "power3.inOut", immediateRender: false }, GO);
+      tl.add(() => calm(tl), GO + 0.38);
       /** Each letter sounds from where it stands. */
       const keys = (word: string, gain: number) => (i: number) => {
         const kind: Sound = word[i] === " " ? "space" : "key";
         machine?.play(kind, (i / (word.length - 1)) * 2 - 1, gain);
       };
-      // Nothing at all, then the cursor.
-      tl.set(dot, { opacity: 1 }, 0.55).set(dot, { opacity: 0 }, 0.78).set(dot, { opacity: 1 }, 0.92);
-      tl.add(() => calm(tl), 0.93);
-      let t = type(tl, lines.name, title, (i) => NAME[i % NAME.length], 0.95, keys(name, 1));
-      tl.add(() => machine?.play("return", 0, 0.8), t + 0.03);
+      let t = type(tl, lines.name, title, (i) => NAME[i % NAME.length], GO + 0.4, keys(name, 1));
+      tl.add(() => machine?.play("return", 0, 0.9), t + 0.03);
       tl.set(dot, { opacity: 0 }, t + 0.16).set(dot, { opacity: 1 }, t + 0.32);
       tl.add(() => follow(lines.line, text), t + 0.46);
-      t = type(tl, lines.line, text, () => LINE, t + 0.52, keys(line, 0.75));
-      tl.add(() => el.classList.add("can-skip"), 1.2);
-      // The words step down and make room, the cursor shrinks to the pixel.
+      t = type(tl, lines.line, text, () => LINE, t + 0.52, keys(line, 0.85));
+      // The words step down and make room, and the cursor shrinks to the pixel that opens.
       const go = t + 0.3;
       tl.add(() => {
         el.classList.add("is-low");
         title.style.transform = text.style.transform = "none";
       }, go);
       tl.to(dot, { x: () => view.w / 2 - view.px, y: () => view.h / 2 - view.px, scaleX: () => view.px / 5, scaleY: () => view.px / 5, duration: 0.42, ease: "power3.inOut" }, go);
-      const grow = { part: 0 };
-      tl.to(grow, { part: 1, duration: 0.38, ease: "none", onUpdate: () => drawHand(hand, grow.part) }, go + 0.3);
-      const asked = { at: 0 };
-      let heard = -1;
-      tl.to(asked, { at: lines.ask.length, duration: 0.42, ease: "none", onUpdate: () => {
-        // These letters come faster than anyone types: every third one is heard.
-        if (Math.floor(asked.at / 3) > Math.floor(heard / 3)) machine?.play("key", 0, 0.4);
-        heard = asked.at;
-        lines.ask.show(asked.at);
-      } }, go + 0.3);
+    };
+
+    /** Everything is told. If the room is still loading, the pixel blinks until it is there. */
+    const enter = () => {
+      if (stage !== "typing") return;
+      const since = performance.now();
+      const look = () => {
+        if (!live || stage !== "typing") return;
+        const held = performance.now() - since;
+        if (isReady.current || held > 7000) {
+          stage = "pressed";
+          return open();
+        }
+        dot.style.opacity = held % 1000 < 560 ? "1" : "0";
+        requestAnimationFrame(look);
+      };
+      look();
     };
 
     const finish = () => {
@@ -204,32 +241,28 @@ export function Intro({ ready, onOpen, onDone }: Props) {
     };
 
     press.current = (key) => {
-      if (stage === "typing") {
-        // Someone in a hurry sees the rest quickly, but the click is still theirs to make.
-        typing?.timeScale(7);
-        return;
+      // Someone in a hurry: an early click counts, a second one makes the machine type faster.
+      if (stage === "setting") {
+        if (!typing) return void (early = key);
+        typing.progress(1);
       }
+      if (stage === "typing") return void typing?.timeScale(3);
       if (stage !== "waiting") return;
-      stage = "pressed";
       byKey = key;
       allow(bus.reelVideo);
       tapping?.kill();
       blink?.kill();
       gsap.set(dot, { opacity: 1 });
-      if (still) return fade("portal");
+      if (still) {
+        stage = "pressed";
+        return fade("portal");
+      }
+      stage = "typing";
       el.classList.add("is-pressed");
       machine?.play("press");
       lift(0);
-      gsap.set(dot, { x: view.w / 2 - view.px * 2.5, y: view.h / 2 - view.px * 0.1, scaleX: (view.px * 5) / 10, scaleY: (view.px * 1.1) / 10 });
-      // If the room is still loading, the finger simply stays down until it is there.
-      const since = performance.now();
-      const look = () => {
-        if (!live) return;
-        const held = performance.now() - since;
-        if (held > 280 && (isReady.current || held > 7000)) return open();
-        requestAnimationFrame(look);
-      };
-      look();
+      gsap.set(dot, { x: view.w / 2 - view.px * 2.5, y: view.h / 2 - view.px * 0.1 + view.drop, scaleX: (view.px * 5) / 10, scaleY: (view.px * 1.1) / 10 });
+      tell();
     };
     leave.current = () => {
       if (stage === "pressed" || stage === "gone") return;
@@ -269,6 +302,7 @@ export function Intro({ ready, onOpen, onDone }: Props) {
       settle();
       gsap.set(dot, { opacity: 1 });
       wait();
+      if (early !== null) press.current(early);
     });
 
     return () => {

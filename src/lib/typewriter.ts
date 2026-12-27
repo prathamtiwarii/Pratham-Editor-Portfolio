@@ -17,7 +17,7 @@ const FIRST = 0.055;
 
 /**
  * Browsers keep a page silent until its visitor has clicked, tapped or pressed
- * a key. Some allow it sooner. So it is always tried, and never waited for.
+ * a key. That is why the intro types only after its click, which wakes the sound here.
  */
 export class Typewriter {
   private ctx: AudioContext | null = null;
@@ -28,7 +28,7 @@ export class Typewriter {
   private turn = 0;
   private wake = () => void this.ctx?.resume().catch(() => {});
 
-  constructor(volume = 0.95) {
+  constructor(volume = 0.82) {
     try {
       const ctx = new AudioContext({ latencyHint: "interactive" });
       this.ctx = ctx;
@@ -42,7 +42,7 @@ export class Typewriter {
         this.tape = tape;
       }, () => {});
       this.wake();
-      for (const e of ["pointerdown", "pointerup", "keydown"]) document.addEventListener(e, this.wake, true);
+      for (const e of ["pointerdown", "pointerup", "click", "keydown"]) document.addEventListener(e, this.wake, true);
     } catch {
       this.ctx = null;
     }
@@ -83,7 +83,7 @@ export class Typewriter {
 
   /** Lets the last sound ring out, then gives the sound card back. */
   end() {
-    for (const e of ["pointerdown", "pointerup", "keydown"]) document.removeEventListener(e, this.wake, true);
+    for (const e of ["pointerdown", "pointerup", "click", "keydown"]) document.removeEventListener(e, this.wake, true);
     const ctx = this.ctx;
     this.ctx = null;
     if (ctx) window.setTimeout(() => void ctx.close().catch(() => {}), 600);

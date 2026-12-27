@@ -1,5 +1,5 @@
 /* Layer 30: above the header and the grain. It is taken out of the page when it is over. */
-.intro { position: fixed; inset: 0; z-index: 30; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; --px: 6px; }
+.intro { position: fixed; inset: 0; z-index: 30; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; --px: 6px; --drop: 0px; }
 .intro__black { position: absolute; inset: 0; background: var(--void); }
 .is-intro, .is-intro body { background: var(--void); }
 html { scrollbar-gutter: stable; }
@@ -17,18 +17,19 @@ html { scrollbar-gutter: stable; }
 /* The words move down and get smaller; the centre belongs to the pixel. */
 .is-low .intro__words { transform: translateY(min(27svh, 250px)) scale(0.66); }
 .is-low :is(.intro__name, .intro__line) { transition: transform 0.55s cubic-bezier(0.7, 0, 0.2, 1); }
-.intro__ask { font-size: clamp(16px, min(2vw, 3.6svh), 32px); font-weight: 700; top: calc(50% - var(--px) * 31 - 1em); }
+.intro__ask { font-size: clamp(16px, min(2vw, 3.6svh), 32px); font-weight: 700; top: calc(50% - var(--px) * 31 - 1em + var(--drop)); }
 .intro__hand {
   position: absolute; image-rendering: pixelated; --lift: 3; pointer-events: none;
-  left: calc(50% - var(--px) * var(--tip-x)); top: calc(50% - var(--px) * (var(--hand-h) + 1));
+  left: calc(50% - var(--px) * var(--tip-x)); top: calc(50% - var(--px) * (var(--hand-h) + 1) + var(--drop));
   width: calc(var(--px) * var(--hand-w)); height: calc(var(--px) * var(--hand-h));
   transform: translateY(calc(var(--lift) * var(--px) * -1));
 }
 .intro__dot { position: absolute; left: 0; top: 0; width: 10px; height: 10px; background: var(--play); transform-origin: 0 0; opacity: 0; pointer-events: none; }
 
-/* Pressed: everything on the screen gives way by one pixel, without easing. */
-.is-pressed .intro__words { transition: opacity 0.12s; transform: translateY(calc(min(27svh, 250px) + var(--px))) scale(0.66); opacity: 0.4; }
+/* Pressed: what stands under the finger gives way by one pixel, without easing. */
 .is-pressed .intro__ask { color: var(--play); margin-top: var(--px); }
+/* Asked and answered: the words get the whole screen. */
+.is-telling .intro__ask { opacity: 0; transition: opacity 0.12s; }
 
 .intro__press { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-tap-highlight-color: transparent; }
 .intro__press:focus-visible { outline-offset: -10px; }
@@ -37,7 +38,7 @@ html { scrollbar-gutter: stable; }
   font-size: 15px; font-weight: 500; color: var(--mute); opacity: 0; visibility: hidden; transition: opacity 0.4s, color 0.15s;
 }
 .can-skip .intro__skip { opacity: 1; visibility: visible; }
-.is-pressed .intro__skip { visibility: hidden; opacity: 0; transition: none; }
+.is-open .intro__skip { visibility: hidden; opacity: 0; transition: none; }
 .intro__skip:hover { color: var(--text); }
 .is-open { pointer-events: none; }
 .intro__rim { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -58,5 +59,4 @@ html { scrollbar-gutter: stable; }
   .intro__line { font-size: clamp(13px, 4.7vw, 42px); }
   .intro__ask { font-size: clamp(16px, 5vw, 40px); }
   .is-low .intro__words { transform: translateY(min(24svh, 210px)) scale(0.8); }
-  .is-pressed .intro__words { transform: translateY(calc(min(24svh, 210px) + var(--px))) scale(0.8); }
 }
