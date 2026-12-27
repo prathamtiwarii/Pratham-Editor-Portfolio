@@ -8,8 +8,8 @@ export const R = 10.4;
 export const MAIN = { w: 11.7, h: 6.58, y: 6.5, z: -13.9 };
 export const FLOOR = 0.245;
 export const DEEP = new THREE.Color("#030304");
-/** Every screen has the same area, so upright and wide films carry the same weight. */
-const AREA = 3.7;
+/** Every screen has the same area, so upright and wide films carry the same weight. On a phone they are larger, for a thumb. */
+const AREA = 3.7, AREA_UPRIGHT = 5;
 const WHITE = new THREE.Color("#dfe4f2");
 
 export type Slab = ReturnType<typeof slab>;
@@ -103,11 +103,9 @@ export function buildRoom(anisotropy: number, upright: boolean) {
   ring(R - 0.775, R - 0.752, reach, 0.06, 0.035, line);
   const glow = keep(lineGlow());
   ring(R - 4, R - 0.76, reach, 0.004, 0.001, glow).renderOrder = 2;
-  if (!upright) {
-    // One long bench gives the room its size.
-    ring(2.6, 3.22, 0.62, 0.3, 0.12, matte("#0d0d10", 0.55, 0.2));
-    ring(2.72, 3.1, 0.55, 0, 0.3, matte("#060607", 0.9, 0));
-  }
+  // One long bench gives the room its size.
+  ring(2.6, 3.22, 0.62, 0.3, 0.12, matte("#0d0d10", 0.55, 0.2));
+  ring(2.72, 3.1, 0.55, 0, 0.3, matte("#060607", 0.9, 0));
 
   const key = new THREE.SpotLight("#c8d2ee", 90, 34, 0.75, 1, 1.4);
   key.position.set(0, 12, 7);
@@ -130,14 +128,13 @@ export function buildRoom(anisotropy: number, upright: boolean) {
   const main = keep(slab(pictures[0].poster, MAIN.w, MAIN.h, edge, first.format === "tall", true));
   main.place(0, MAIN.y, MAIN.z, 0);
   main.set("next", pictures[0].poster);
-  main.group.visible = main.mirror.visible = !upright;
   group.add(main.group, main.mirror);
 
   // Ten screens along the curve, in the order of content.js.
   const gap = upright ? 0.3 : 0.34;
   const sizes = projects.map((p) => {
     const ratio = p.format === "tall" ? 9 / 16 : 16 / 9;
-    const h = Math.sqrt(AREA / ratio);
+    const h = Math.sqrt((upright ? AREA_UPRIGHT : AREA) / ratio);
     return [h * ratio, h];
   });
   let at = -(sizes.reduce((sum, [w]) => sum + w, 0) + gap * (sizes.length - 1)) / 2;
@@ -145,7 +142,7 @@ export function buildRoom(anisotropy: number, upright: boolean) {
     const [w, h] = sizes[i];
     const angle = (at + w / 2) / R;
     at += w + gap;
-    const screen = keep(slab(pictures[i].poster, w, h, edge, false, false, upright ? 1.7 : 0.75));
+    const screen = keep(slab(pictures[i].poster, w, h, edge, false));
     const pool = flat(w * 2.1, 3, keep(lightPool(pictures[i].tint, 0.1, 2.4)));
     pool.rotation.order = "YXZ";
     pool.rotation.y = -angle;
@@ -154,7 +151,7 @@ export function buildRoom(anisotropy: number, upright: boolean) {
   });
 
   return {
-    group, films, main, mainPool, wall, slot, line, glow, key, spill, halo, red,
+    round: (2 * at - gap) / R, group, films, main, mainPool, wall, slot, line, glow, key, spill, halo, red,
     dispose: () => trash.forEach((d) => d.dispose()),
   };
 }

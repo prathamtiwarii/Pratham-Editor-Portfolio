@@ -128,14 +128,14 @@ export function buildReel(w: number, h: number, anisotropy: number) {
       moving.visible = live.opacity > 0.001 && (this.shown < 0.995 || path < 0.998);
 
       const on = smoothstep(k, 0.0, 0.2);
-      // On a phone the letters stand right in front of the screen, so it goes darker, and sooner.
+      // On a phone the letters are smaller, so the screen behind them goes a little darker, and sooner.
       const calm = smoothstep(path, upright ? 0.36 : 0.12, 0.9);
-      const power = on * lerp(upright ? 0.004 : 0.045, 1, calm);
+      const power = on * lerp(upright ? 0.022 : 0.045, 1, calm);
       front.uniforms.uLight.value = power;
       live.color.setScalar(power);
       wire.opacity = 0.5 * on;
 
-      if (video && ready && (s.small += dt) > 0.09 && !video.paused && path > 0.4) {
+      if (video && ready && (s.small += dt) > (upright ? 0.2 : 0.09) && !video.paused && path > 0.4) {
         s.small = 0;
         copy(video);
       }

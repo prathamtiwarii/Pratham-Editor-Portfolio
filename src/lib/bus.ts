@@ -42,8 +42,17 @@ export type Bus = {
   open: number;
   /** Height of the controls under an open film, in pixels. */
   desk: number;
+  /** On a phone: where the title over the room ends, from the top. */
+  head: number;
+  /** On a phone: height of the name and its arrows under the room, with the space below them. */
+  foot: number;
   /** How far a finger has pulled the stage along, as an angle. */
   swipe: number;
+  /** The angle one pixel of a finger is worth, and the place of every film on the stage. */
+  grip: number;
+  angles: number[];
+  /** On a phone the row of films is a circle: after this angle it starts again. */
+  round: number;
   /** The screen whose silent clip can play, or -1. */
   settled: number;
   /** The open film stands in front of the camera, or -1. */
@@ -62,6 +71,9 @@ export type Bus = {
   wake(): void;
   stats: { fps: number; tier: number };
 };
+
+/** The short way round the circle of films. */
+export const around = (angle: number) => angle - Math.round(angle / bus.round) * bus.round;
 
 const nothing = () => {};
 export const bus: Bus = {
@@ -89,7 +101,12 @@ export const bus: Bus = {
   main: 0,
   open: -1,
   desk: 116,
+  head: 172,
+  foot: 150,
   swipe: 0,
+  grip: 0.0026,
+  angles: [],
+  round: 2.6,
   settled: -1,
   arrived: -1,
   reveal: false,

@@ -12,6 +12,17 @@ export class Follow {
     this.at = this.lead = to;
     this.speed = 0;
   }
+  /** Lies in the hand: goes where the finger goes and remembers how fast, so letting go carries on without a stop. */
+  hold(to: number, dt: number) {
+    const speed = (to - this.at) / Math.max(dt, 0.001);
+    this.speed += (speed - this.speed) * (1 - Math.exp(-dt * 24));
+    this.at = this.lead = to;
+  }
+  /** After hold(): the thrown thing runs out and comes to rest at the goal. */
+  land(goal: number, time: number, dt: number) {
+    this.lead = goal;
+    return this.to(goal, time, dt);
+  }
   /** time is roughly a third of the whole move, in seconds. */
   to(goal: number, time: number, dt: number) {
     this.lead += (goal - this.lead) * (1 - Math.exp((-dt / time) * 2.2));

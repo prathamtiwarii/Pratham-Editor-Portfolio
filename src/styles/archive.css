@@ -65,8 +65,7 @@
   .archive { height: 140svh; }
   .archive__intro { top: 84px; right: var(--pad); gap: 8px; }
   .archive__intro h2 { font-size: clamp(36px, 10.6vw, 84px); max-width: none; }
-  .archive__intro p { max-width: none; }
-  .archive__main { display: none; }
+  .archive__intro p { max-width: none; font-size: min(17px, 4vw); white-space: nowrap; }
   .archive__label {
     top: auto; bottom: clamp(34px, 9svh, 96px); right: 0; padding-inline: calc(var(--pad) - 13px); pointer-events: none;
     display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; align-items: center;
@@ -76,7 +75,6 @@
   .archive__name { text-align: center; }
   .archive__name h3 { font-size: clamp(24px, 6.8vw, 46px); }
   .archive__turn { position: relative; display: grid; place-content: center; width: 52px; height: 52px; pointer-events: auto; transition: opacity 0.2s; }
-  .archive__turn:disabled { opacity: 0.25; }
   .archive__desk { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
   .archive__about { grid-column: 1 / -1; }
   .archive__desk .player__bar { grid-column: 1 / -1; }
@@ -88,7 +86,7 @@
   .archive__about p { display: none; }
   .archive__desk .player__bar { grid-column: 1 / -1; grid-row: 2; height: 48px; }
 }
-@media (max-height: 620px) and (min-aspect-ratio: 1/1) { .archive__intro { top: 66px; } .archive__about p { display: none; } .archive__desk { padding-bottom: 6px; } }
+@media (max-height: 620px) and (min-aspect-ratio: 1/1) { .archive__intro { top: 82px; } .archive__about p { display: none; } .archive__desk { padding-bottom: 6px; } }
 
 /* Browsers prepare a soft round gradient the first time they draw one, which costs a tenth of a second.
    This invisible speck makes that happen while the page loads, not while the room scrolls in. */

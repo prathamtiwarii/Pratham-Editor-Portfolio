@@ -5,6 +5,7 @@ import type { Project } from "../content";
 import type { Bus } from "../lib/bus";
 import { boxOf, matrixOver } from "./quad";
 import { buildLetters, CAP, DEPTH } from "./letters";
+import { Follow } from "./follow";
 import { picturesOf } from "./pictures";
 import { buildReel } from "./reel";
 import { dust, letterFace, lightPool, lightSheet, NIGHT, RED } from "./shaders";
@@ -28,18 +29,18 @@ const point = new THREE.Vector3();
 type Key = [at: number, eye: [number, number, number], aim: [number, number, number]];
 
 /** Camera path for the opening, from the name (0) back to the place in front of the showreel (1). */
-function pathFor(aspect: number, height: number): Key[] {
+function pathFor(aspect: number, height: number, name: number): Key[] {
   const upright = aspect < 0.95;
   // All of the film is in the picture, with the menu above it and the controls below.
   const tall = SCREEN.h / (SPREAD * Math.max(0.5, (height - 72 - 124) / height));
   const wide = SCREEN.w / (SPREAD * aspect * (upright ? 1 : 0.94));
   const seat: Key = [1, [0, SCREEN.y, SCREEN.z + Math.max(tall, wide)], [0, SCREEN.y, SCREEN.z - 4]];
   if (upright) {
-    // Upright screens hold the name in two rows, high enough to leave room for the words below.
-    const far = 7.3 / (SPREAD * aspect);
+    // The name stands on one line here too, from edge to edge, high enough to leave room for the words below.
+    const far = (name * 1.075) / (SPREAD * aspect);
     return [
-      [0, [-1.8, 2.3, far], [0, 1.6 - far * SPREAD * 0.07, 0]],
-      [0.5, [5.4, 4.2, far * 0.8], [0.2, 2.2, -4]],
+      [0, [-1.6, 2.5, far], [0, 1.9 - far * SPREAD * 0.05, 0]],
+      [0.5, [6.4, 4.4, lerp(far, seat[1][2], 0.46)], [0.3, 2.3, -4]],
       seat,
     ];
   }
@@ -52,8 +53,17 @@ function pathFor(aspect: number, height: number): Key[] {
   ];
 }
 
+/** One unbroken curve through three points of the camera path, without a stop at the middle one. */
+const arc = (a: number, b: number, c: number, middle: number, t: number) => {
+  const u = t * t * (3 - 2 * t);
+  const m = middle * middle * (3 - 2 * middle);
+  // The bend that makes the curve meet b at the middle key.
+  const bend = (b - lerp(a, c, m)) / (m * (1 - m));
+  return lerp(a, c, u) + bend * u * (1 - u);
+};
+
 export function Opening({ bus, word, projects, light }: { bus: Bus; word: string; projects: (Project | undefined)[]; light: boolean }) {
-  const { camera, gl, size } = useThree();
+  const { camera, gl, scene, size } = useThree();
   const upright = size.width / size.height < 0.95;
   const group = useRef<THREE.Group>(null);
   const red = useRef<THREE.PointLight>(null);
@@ -64,8 +74,7 @@ export function Opening({ bus, word, projects, light }: { bus: Bus; word: string
 
   const set = useMemo(() => {
     const head = { value: -20 };
-    const half = Math.floor(word.length / 2);
-    const letters = buildLetters(upright ? [word.slice(0, half), word.slice(half)] : [word]).map((letter, i) => {
+    const letters = buildLetters([word]).map((letter, i) => {
       const pictures = picturesOf(projects[i], gl.capabilities.getMaxAnisotropy());
       const box = letter.face.boundingBox!;
       const aspect = (box.max.x - box.min.x) / (box.max.y - box.min.y);
@@ -116,6 +125,7 @@ export function Opening({ bus, word, projects, light }: { bus: Bus; word: string
   const reel = useMemo(() => buildReel(SCREEN.w, SCREEN.h, gl.capabilities.getMaxAnisotropy()), [gl]);
   useEffect(() => () => reel.dispose(), [reel]);
 
+  const glide = useRef(new Follow(1));
   const now = useRef({ t: 0, name: 0, path: NaN, px: 0, py: 0, over: -1, shot: -2, moved: false, startX: NaN });
 
   useFrame((_, step) => {
@@ -124,6 +134,7 @@ export function Opening({ bus, word, projects, light }: { bus: Bus; word: string
     const s = now.current;
     if (!on) {
       // A jump to another section skips the flight: put the film away and start fresh on return.
+      if (upright && !Number.isNaN(s.path)) [(scene.fog as THREE.Fog).near, (scene.fog as THREE.Fog).far] = [14, 42];
       s.path = NaN;
       reel.shown = 0;
       return;
@@ -134,11 +145,14 @@ export function Opening({ bus, word, projects, light }: { bus: Bus; word: string
     const aspect = size.width / size.height;
 
     // Camera. The scroll is eased here, so a wheel's hard steps never reach the picture.
-    s.path = Number.isNaN(s.path) ? bus.opening : damp(s.path, bus.opening, 5.5, dt);
+    // A finger flings the page, so there the camera also takes its time to get going.
+    if (Number.isNaN(s.path)) glide.current.jump(s.path = bus.opening);
+    else if (upright) s.path = glide.current.to(bus.opening, 0.3, dt);
+    else s.path = damp(s.path, bus.opening, 5.5, dt);
     if (s.path < 0.3) s.name += dt;
     s.px = damp(s.px, bus.pointer.inside ? bus.pointer.x : 0, 3, dt);
     s.py = damp(s.py, bus.pointer.inside ? bus.pointer.y : 0, 3, dt);
-    const keys = pathFor(aspect, size.height);
+    const keys = pathFor(aspect, size.height, set.right - set.left);
     let i = 0;
     while (i < keys.length - 2 && s.path > keys[i + 1][0]) i++;
     const [from, to] = [keys[i], keys[i + 1]];
@@ -146,6 +160,16 @@ export function Opening({ bus, word, projects, light }: { bus: Bus; word: string
     const free = 1 - smooth(0.6, 0.95, s.path);
     eye.fromArray(from[1]).lerp(point.fromArray(to[1]), k);
     aim.fromArray(from[2]).lerp(point.fromArray(to[2]), k);
+    if (upright) {
+      const [a, b, c] = keys;
+      const at = clamp(s.path, 0, 1);
+      eye.set(arc(a[1][0], b[1][0], c[1][0], b[0], at), arc(a[1][1], b[1][1], c[1][1], b[0], at), arc(a[1][2], b[1][2], c[1][2], b[0], at));
+      aim.set(arc(a[2][0], b[2][0], c[2][0], b[0], at), arc(a[2][1], b[2][1], c[2][1], b[0], at), arc(a[2][2], b[2][2], c[2][2], b[0], at));
+      // The haze belongs to the room, not to the longer way a narrow picture needs.
+      const fog = scene.fog as THREE.Fog;
+      const more = Math.max(0, eye.z - 17);
+      [fog.near, fog.far] = [14 + more, 42 + more];
+    }
     eye.x += s.px * 0.75 * free;
     eye.y += s.py * 0.3 * free;
     // While the screen flies in, the camera comes to meet it.
@@ -157,7 +181,7 @@ export function Opening({ bus, word, projects, light }: { bus: Bus; word: string
     view.updateMatrixWorld();
 
     // The letters are under the floor while the film has the room, and rise as the camera leaves it.
-    name.current!.position.y = -(upright ? 3.4 : 1.8) * smooth(upright ? 0.28 : 0.46, upright ? 0.86 : 0.84, s.path);
+    name.current!.position.y = -1.8 * smooth(upright ? 0.28 : 0.46, upright ? 0.86 : 0.84, s.path);
 
     reel.update(bus, s.path, dt, SCREEN, upright);
     // In front of the film the wall only holds the film's own light. For the name it is the grey studio again.
@@ -254,7 +278,7 @@ export function Opening({ bus, word, projects, light }: { bus: Bus; word: string
     }
     if (bus.shot) {
       point.set(head, set.letters[0].y + CAP + 0.42, 0).project(view);
-      const x = ((point.x + 1) / 2) * size.width, y = ((1 - point.y) / 2) * size.height;
+      const x = ((point.x + 1) / 2) * size.width, y = ((1 - point.y) / 2) * size.height - (upright ? 16 : 0);
       bus.shot.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
       bus.shot.style.opacity = String(clamp((power * free * 1.4 - 0.2) * (1 - smooth(0.3, 0.42, s.path)), 0, 1).toFixed(3));
       bus.shot.classList.toggle("is-flipped", x > size.width - 170);
@@ -280,13 +304,13 @@ export function Opening({ bus, word, projects, light }: { bus: Bus; word: string
       ))}</group>
 
       <mesh rotation-x={-Math.PI / 2} position={[0, 0, -24]} receiveShadow>
-        <planeGeometry args={[60, 88]} />
+        <planeGeometry args={[60, upright ? 150 : 88]} />
         <meshStandardMaterial color="#131316" roughness={0.62} metalness={0.25} roughnessMap={set.wear} />
       </mesh>
       <mesh ref={pool} rotation-x={-Math.PI / 2} position={[0, 0.006, 0.6]} material={set.floorRed} renderOrder={1}>
         <planeGeometry args={[5.5, 7]} />
       </mesh>
-      <mesh ref={sheet} position={[0, upright ? 2.1 : 1.35, 0.25]} scale-y={upright ? 1.55 : 1} rotation-y={Math.PI / 2} material={set.sheet} renderOrder={3}>
+      <mesh ref={sheet} position={[0, 1.35, 0.25]} rotation-y={Math.PI / 2} material={set.sheet} renderOrder={3}>
         <planeGeometry args={[3.1, 2.7]} />
       </mesh>
       <points geometry={set.specks} material={set.dust} renderOrder={4} />

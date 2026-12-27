@@ -160,11 +160,12 @@ export function OpenEdit({ onOpen, covered }: { onOpen: (p: Project, el: HTMLEle
   useMotion(root, (el) => {
     const planes = deck.current!;
     // The film comes apart while it scrolls into view. After a press, the button decides.
-    follow.current = ScrollTrigger.create({
-      trigger: el.querySelector(".edit__stage"), start: "top 72%", end: "center 52%", scrub: true,
-      onUpdate: ({ progress }) => planes.style.setProperty("--open", String(gsap.parseEase("power2.inOut")(progress))),
-    });
-    planes.style.setProperty("--open", String(follow.current.progress));
+    const apart = { at: 0 };
+    planes.style.setProperty("--open", "0");
+    follow.current = gsap.to(apart, {
+      at: 1, ease: "power2.inOut", scrollTrigger: { trigger: el.querySelector(".edit__stage"), start: "top 72%", end: "center 52%", scrub: 0.4 },
+      onUpdate: () => planes.style.setProperty("--open", apart.at.toFixed(4)),
+    }).scrollTrigger!;
     const tilt = { x: gsap.quickTo(planes, "--tilt-x", { duration: 0.7, ease: "power3" }), y: gsap.quickTo(planes, "--tilt-y", { duration: 0.7, ease: "power3" }) };
     const stage = el.querySelector<HTMLElement>(".edit__stage")!;
     const lean = (e: globalThis.PointerEvent) => {

@@ -1,7 +1,7 @@
 import { Play } from "@phosphor-icons/react";
 import { useRef } from "react";
 import { posterOf, projectBySlug, site, type Project } from "../content";
-import { gsap, riseLines, ScrollTrigger, useMotion } from "../lib/motion";
+import { gsap, riseLines, useMotion } from "../lib/motion";
 import { QuietClip } from "./QuietClip";
 import "../styles/approach.css";
 
@@ -22,7 +22,7 @@ export function Approach({ onOpen, covered }: { onOpen: (p: Project, el: HTMLEle
     const box = el.querySelector(".feature")!;
     const wide = window.matchMedia("(min-width: 801px)").matches;
     gsap.fromTo(".feature__room", { clipPath: "inset(22% 14% 22% 14%)" }, { clipPath: "inset(0% 0% 0% 0%)", ease: "none", scrollTrigger: { trigger: box, start: "top 92%", end: "top 30%", scrub: 0.4 } });
-    gsap.fromTo(".feature__soft", { yPercent: -7 }, { yPercent: 7, ease: "none", scrollTrigger: { trigger: box, start: "top bottom", end: "bottom top", scrub: true } });
+    gsap.fromTo(".feature__soft", { yPercent: -7 }, { yPercent: 7, ease: "none", scrollTrigger: { trigger: box, start: "top bottom", end: "bottom top", scrub: 0.5 } });
     if (wide) gsap.fromTo(".feature__film", { y: 70 }, { y: 0, ease: "none", scrollTrigger: { trigger: box, start: "top 92%", end: "center center", scrub: 0.4 } });
     riseLines(el.querySelector(".feature__text h3")!);
 
@@ -36,11 +36,12 @@ export function Approach({ onOpen, covered }: { onOpen: (p: Project, el: HTMLEle
       starts = cells.map((c) => (sideways ? c.offsetLeft / track.offsetWidth : c.offsetTop / track.offsetHeight));
     };
     measure();
-    ScrollTrigger.create({
-      trigger: track, start: "top 88%", end: "bottom 62%", scrub: true, onRefresh: measure,
-      onUpdate: ({ progress }) => {
-        track.style.setProperty("--at", String(progress));
-        cells.forEach((c, i) => c.classList.toggle("is-lit", progress > 0 && progress >= starts[i]));
+    const line = { at: 0 };
+    gsap.to(line, {
+      at: 1, ease: "none", scrollTrigger: { trigger: track, start: "top 88%", end: "bottom 62%", scrub: 0.35, onRefresh: measure },
+      onUpdate: () => {
+        track.style.setProperty("--at", line.at.toFixed(4));
+        cells.forEach((c, i) => c.classList.toggle("is-lit", line.at > 0 && line.at >= starts[i]));
       },
     });
     return () => {

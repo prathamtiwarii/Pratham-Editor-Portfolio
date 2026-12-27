@@ -4,7 +4,7 @@ import * as THREE from "three";
 import type { Bus } from "../lib/bus";
 import { Follow } from "./follow";
 import { matrixOver } from "./quad";
-import { buildRoom, DEEP, FLOOR, R, type Slab } from "./room";
+import { buildRoom, DEEP, FLOOR, MAIN, R, type Slab } from "./room";
 import { NIGHT, RED } from "./shaders";
 
 const LENS = 42;
@@ -31,7 +31,7 @@ export function Archive({ bus, home }: { bus: Bus; home: number }) {
   useEffect(() => () => room.dispose(), [room]);
 
   const move = useRef({
-    on: false, t: 0, lit: 0, still: 0, away: 1, arrived: -1, hero: 0, px: 0, py: 0, wipe: 0,
+    on: false, t: 0, lit: 0, still: 0, away: 1, arrived: -1, hero: 0, aimed: 0, goal: 0, thrown: false, px: 0, py: 0, wipe: 0,
     path: new Follow(0), open: new Follow(0), lean: new Follow(0), side: new Follow(0), turn: new Follow(0), dist: new Follow(8),
     out: room.films.map(() => new Follow(0)), near: room.films.map(() => 0), glow: room.films.map(() => 0),
     roll: { from: 0, to: 0, t: -1 },
@@ -44,6 +44,10 @@ export function Archive({ bus, home }: { bus: Bus; home: number }) {
     s.roll = { from: bus.main, to: bus.main, t: -1 };
     paint(room.main, "map", bus.main);
     s.turn.jump(room.films[bus.main].angle);
+    s.goal = s.turn.at;
+    s.aimed = bus.main;
+    bus.angles = room.films.map((f) => f.angle);
+    bus.round = room.round;
     // eslint-disable-next-line
   }, [room]);
 
@@ -65,7 +69,7 @@ export function Archive({ bus, home }: { bus: Bus; home: number }) {
       scene.background = on ? DEEP : NIGHT;
       const fog = scene.fog as THREE.Fog;
       fog.color.copy(on ? DEEP : NIGHT);
-      [fog.near, fog.far] = on ? [20, 44] : [14, 42];
+      [fog.near, fog.far] = on ? (upright ? [34, 60] : [20, 44]) : [14, 42];
       (scene.getObjectByName("sky") as THREE.HemisphereLight).intensity = on ? 0.2 : 0.32;
     }
     if (!on) return;
@@ -81,8 +85,8 @@ export function Archive({ bus, home }: { bus: Bus; home: number }) {
     s.lit = bus.lit ? s.lit + dt * (upright ? 1.8 : 1) : Math.max(0, s.lit - dt * 4);
     const lights = smootherstep(s.lit, 0.1, 1.3);
 
-    /* Where the camera wants to be. On a phone the way is short, and the film is what was asked for. */
-    const quick = upright ? 0.46 : 1;
+    /* Where the camera wants to be. On a phone the film is there sooner. */
+    const quick = upright ? 0.56 : 1;
     s.px = damp(s.px, bus.pointer.inside ? bus.pointer.x : 0, 2.6, dt);
     s.py = damp(s.py, bus.pointer.inside ? bus.pointer.y : 0, 2.6, dt);
     const path = s.path.to(bus.work, 0.5, dt);
@@ -100,25 +104,49 @@ export function Archive({ bus, home }: { bus: Bus; home: number }) {
     const top = upright ? 28 : 30, bottom = bus.desk;
     const fit = Math.max(heroSize / (2 * TAN * (Math.max(h - top - bottom, 160) / h)), heroWide / (2 * TAN * aspect * (upright ? 0.96 : 0.92)));
 
-    const goal = films[chosen >= 0 ? chosen : upright ? bus.main : s.hero].angle;
+    const toward = chosen >= 0 ? chosen : upright ? bus.main : s.hero;
+    if (upright && toward !== s.aimed) {
+      // The row is a circle here, so the stage always turns the short way.
+      const off = films[toward].angle - s.turn.at;
+      s.goal = s.turn.at + off - Math.round(off / room.round) * room.round;
+      s.aimed = toward;
+    }
+    const goal = upright ? s.goal : films[toward].angle;
     if (chosen >= 0 && open < 0.02 && !upright) {
       // Coming from the wide view there is nothing to swing past.
       s.turn.jump(goal);
       s.dist.jump(fit);
     }
     const swing = goal - (upright && chosen < 0 ? bus.swipe : 0);
-    const turn = bus.dragging ? (s.turn.jump(damp(s.turn.at, swing, 16, dt)), s.turn.at) : s.turn.to(swing, upright ? (chosen < 0 ? 0.42 : 0.5) : 0.85, dt);
+    if (bus.dragging) {
+      s.turn.hold(damp(s.turn.at, swing, 26, dt), dt);
+      s.thrown = true;
+    } else if (s.thrown) {
+      s.turn.land(swing, 0.36, dt);
+      s.thrown = Math.abs(swing - s.turn.at) > 0.0005;
+    } else s.turn.to(swing, upright ? 0.5 : 0.85, dt);
+    // On a phone the camera stays in front of the wall and the stage turns, so the main screen is always in the picture.
+    const turn = upright ? 0 : s.turn.at;
+    const spin = upright ? s.turn.at : 0;
     // Between two films the camera backs off, tracks along the stage and moves in again.
-    const back = Math.min(Math.abs(goal - turn) * 9, 2.6);
+    const back = Math.min(Math.abs(goal - s.turn.at) * 9, 2.6);
     const dist = s.dist.to(fit + (chosen >= 0 && !upright ? back : 0), 0.6 * quick, dt);
 
+    let stand = 0;
     const bx = Math.sin(s.t * 0.55) * 0.07 + Math.sin(s.t * 0.23 + 1) * 0.05;
     const by = Math.sin(s.t * 0.43 + 1) * 0.045;
     if (upright) {
-      // On a phone the camera stands close and tracks along the stage.
-      const reach = 2.565 / 0.87 / (2 * TAN * aspect);
-      around(eye, R - reach - (1 - path) * 0.8, 2 + (1 - path) * 0.2, turn);
-      around(aim, R, 1.62, turn);
+      // The whole room, as on a wide screen: the main screen from edge to edge, the stage running out on both sides.
+      const ROOM = 12;
+      const free = Math.max(h - bus.head - bus.foot, 200);
+      const far = Math.max(MAIN.w / (2 * TAN * aspect * 0.93), ROOM / (2 * TAN * (free / h)));
+      eye.set(0, 4.2, MAIN.z + far + (1 - path) * 2.4);
+      aim.set(0, 4.2, -10);
+      // One pixel of the finger is one pixel of the film in front.
+      bus.grip = (2 * TAN * (eye.z + R)) / h / R;
+      // The lens shifts the room into the space between the title and the name of the film.
+      const unit = h / (2 * TAN * far);
+      stand = h / 2 - unit * 0.7 - (bus.head + free / 2);
     } else {
       // Far enough back that both ends of the stage are always in the picture.
       const last = films[films.length - 1];
@@ -142,13 +170,13 @@ export function Archive({ bus, home }: { bus: Bus; home: number }) {
     view.position.copy(eye);
     view.lookAt(aim);
     // The lens shifts instead of tilting, so the film's edges stay straight.
-    const shift = lerp(upright ? h * 0.012 : 0, (bottom - top) / 2, open);
+    const shift = lerp(stand, (bottom - top) / 2, open);
     view.setViewOffset(w, h, 0, shift, w, h);
     view.updateMatrixWorld();
 
     /* The main screen rolls from film to film, one roll at a time. */
     const { roll } = s;
-    if (roll.t < 0 && roll.to !== bus.main && !upright) {
+    if (roll.t < 0 && roll.to !== bus.main) {
       s.roll = { from: roll.to, to: bus.main, t: 0 };
       paint(room.main, "next", bus.main);
     } else if (roll.t >= 0) {
@@ -164,27 +192,18 @@ export function Archive({ bus, home }: { bus: Bus; home: number }) {
     room.main.set("uBlur", open * 3.2);
 
     /* The room takes its light from the film. */
-    const shown = films[upright ? s.hero && chosen >= 0 ? s.hero : bus.main : s.roll.to];
+    const shown = films[s.roll.to];
     s.tint.lerp(shown.tint, 1 - Math.exp(-dt * 3.4));
     const { spill, halo, wall, mainPool, red, key } = room;
     spill.color.copy(s.tint);
     halo.color.copy(s.tint);
     wall.material.uniforms.uColor.value.copy(s.tint);
     mainPool.material.uniforms.uColor.value.copy(s.tint);
-    // On a phone the camera stands close to the wall, so the same dark needs less light.
-    const near = upright ? 0.3 : 1;
-    spill.intensity = lights * lerp(46, 7, open) * near;
-    halo.intensity = lights * lerp(34, 6, open) * near;
-    wall.material.uniforms.uPower.value = lights * lerp(0.07, 0.012, open) * near;
-    mainPool.material.uniforms.uPower.value = lights * lerp(0.075, 0.01, open) * near;
-    if (upright) {
-      around(spill.position, 11.6, 5.5, turn);
-      around(halo.position, 15.4, 4.5, turn);
-      around(wall.position, 14.8, 4, turn);
-      wall.rotation.y = -turn;
-      around(mainPool.position, 7.4, 0.006, turn);
-    }
-    key.intensity = lerp(upright ? 40 : 90, upright ? 20 : 34, open) * smootherstep(s.lit, 0, 1.6);
+    spill.intensity = lights * lerp(46, 7, open);
+    halo.intensity = lights * lerp(34, 6, open);
+    wall.material.uniforms.uPower.value = lights * lerp(0.07, 0.012, open);
+    mainPool.material.uniforms.uPower.value = lights * lerp(0.075, 0.01, open);
+    key.intensity = lerp(90, 34, open) * smootherstep(s.lit, 0, 1.6);
     const line = smootherstep(s.lit, 0, 1.8) * lerp(1, 0.55, open);
     room.line.color.copy(RED).multiplyScalar(0.12 + line * 0.88);
     room.glow.uniforms.uPower.value = line;
@@ -193,27 +212,32 @@ export function Archive({ bus, home }: { bus: Bus; home: number }) {
     /* The ten screens. */
     let redAt = -1, redPower = 0;
     films.forEach((f, i) => {
+      const off = f.angle - spin;
+      const angle = upright ? off - Math.round(off / room.round) * room.round : off;
       const out = s.out[i].to(i === chosen ? 1 : 0, (i === chosen ? 0.66 : 0.6) * quick, dt);
       const near = (s.near[i] = damp(s.near[i], i === over || (upright && i === bus.main && chosen < 0) ? 1 : 0, 6, dt));
       // The film on the main screen stays a little brighter, so the two belong together.
       s.glow[i] = damp(s.glow[i], i === over || (over < 0 && i === bus.main) ? 1 : 0, 5, dt);
-      const grown = upright ? 1 + (f.tall ? 0.3 : 0) * near : 1 + 0.1 * near;
+      const grown = 1 + 0.1 * near;
       const wide = (upright ? f.h * (f.tall ? 1.3 : 1) : 2.74) / f.h;
       const scale = lerp(grown, wide, out);
-      const r = lerp(lerp(R + 0.25, R - (upright ? 0 : 0.7), near), heroR, out) + 1.5 * open * (1 - out) * (upright ? 0.4 : 1);
+      const r = lerp(lerp(R + 0.25, R - 0.7, near), heroR, out) + 1.5 * open * (1 - out) * (upright ? 0.4 : 1);
+      // What has turned out of the picture is not drawn.
+      f.screen.group.visible = f.screen.mirror.visible = f.pool.visible = !upright || Math.abs(angle) < 1.1;
       const y = lerp(FLOOR + (f.h / 2) * grown, upright ? FLOOR + (f.h * wide) / 2 : 2.06, out) + Math.sin(out * Math.PI) * (upright ? 0.06 : 0.22);
-      f.screen.place(Math.sin(f.angle) * r, y, -Math.cos(f.angle) * r, -f.angle, scale);
+      f.screen.place(Math.sin(angle) * r, y, -Math.cos(angle) * r, -angle, scale);
       const lamp = smootherstep(s.lit, 0.55 + i * 0.1, 1.25 + i * 0.1);
       const rest = lerp(over >= 0 ? 0.6 : 0.74, 1, s.glow[i]);
-      f.screen.light(lamp * lerp(lerp(rest, 0.13, open), 1, out), upright ? lerp(0.55, 0.12, open) : lerp(1, 0.5, out));
+      f.screen.light(lamp * lerp(lerp(rest, 0.13, open), 1, out), lerp(1, 0.5, out));
       f.screen.set("uBlur", 3.1 * open * (1 - out));
-      around(f.pool.position, r - 1.55, 0.008 + i * 0.0004, f.angle);
-      f.pool.material.uniforms.uPower.value = lamp * lerp(lerp(0.07, 0.012, open), 0.26, out) * (upright ? 0.35 : 1);
-      const power = near * (upright ? 0 : 7) * (1 - open) + out * 2;
+      around(f.pool.position, r - 1.55, 0.008 + i * 0.0004, angle);
+      f.pool.rotation.y = -angle;
+      f.pool.material.uniforms.uPower.value = lamp * lerp(lerp(0.07, 0.012, open), 0.26, out);
+      const power = near * 7 * (1 - open) + out * 2;
       if (power > redPower) [redAt, redPower] = [i, power];
     });
     red.intensity = redPower;
-    if (redAt >= 0) around(red.position, R - 1.1, 0.4, films[redAt].angle);
+    if (redAt >= 0) around(red.position, R - 1.1, 0.4, upright ? films[redAt].angle - spin - Math.round((films[redAt].angle - spin) / room.round) * room.round : films[redAt].angle);
 
     /* The page: buttons, name and the playing film lie exactly over the picture. */
     const rise = bus.view ? bus.view.getBoundingClientRect().top : 0;
@@ -231,10 +255,14 @@ export function Archive({ bus, home }: { bus: Bus; home: number }) {
     };
     films.forEach((f, i) => {
       const button = bus.screens[i];
-      if (button) button.style.transform = matrixOver(f.tall ? 90 : 160, f.tall ? 160 : 90, onPage(quad(f.screen)));
+      if (!button) return;
+      button.style.visibility = f.screen.group.visible ? "" : "hidden";
+      if (f.screen.group.visible) button.style.transform = matrixOver(f.tall ? 90 : 160, f.tall ? 160 : 90, onPage(quad(f.screen)));
     });
     if (bus.mainScreen) bus.mainScreen.style.transform = matrixOver(320, 180, onPage(quad(room.main)));
 
+    // On a phone the style sheet places the name; a turned phone may still carry the wide place.
+    if (upright && bus.label?.style.transform) bus.label.style.transform = "";
     if (bus.label && !upright) {
       const f = films[over >= 0 ? over : bus.main];
       around(point, R - 0.78, 0.05, f.angle - f.w / 2 / R);
@@ -244,7 +272,7 @@ export function Archive({ bus, home }: { bus: Bus; home: number }) {
     }
 
     // The small silent clip plays only while its screen stands still and is lit.
-    const calm = bus.front && chosen < 0 && open < 0.03 && lights > 0.98 && (upright ? !bus.dragging && Math.abs(goal - turn) < 0.012 && s.near[bus.main] > 0.985 : s.roll.t < 0 && s.roll.to === bus.main);
+    const calm = bus.front && chosen < 0 && open < 0.03 && lights > 0.98 && !bus.dragging && s.roll.t < 0 && s.roll.to === bus.main;
     s.still = calm ? s.still + dt : 0;
     const settled = s.still > 0.12 ? bus.main : -1;
     if (settled !== bus.settled) {
@@ -256,7 +284,7 @@ export function Archive({ bus, home }: { bus: Bus; home: number }) {
       const [cw, ch] = f.tall ? [360, 640] : [640, 360];
       bus.film.style.width = `${cw}px`;
       bus.film.style.height = `${ch}px`;
-      bus.film.style.transform = matrixOver(cw, ch, upright ? quad(f.screen) : quad(room.main, f.tall ? 81 / 256 : 1));
+      bus.film.style.transform = matrixOver(cw, ch, quad(room.main, f.tall ? 81 / 256 : 1));
     }
 
     // The real film, with sound, takes over once its screen has arrived. Red light wipes it in.

@@ -1,7 +1,7 @@
 import { ArrowLeft, CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { heavier, projects, site, videoOf } from "../content";
-import { bus, setScene } from "../lib/bus";
+import { around, bus, setScene } from "../lib/bus";
 import { ScrollTrigger } from "../lib/motion";
 import { sound } from "../lib/sound";
 import { phoneFull, PlayerBar, toggle, toggleMute, turnWide } from "./PlayerBar";
@@ -31,7 +31,7 @@ export function Archive() {
   /** Puts a film on the main screen, or in front on a phone. */
   const show = useCallback((i: number) => {
     window.clearTimeout(dwell.current);
-    bus.main = Math.min(Math.max(i, 0), last);
+    bus.main = (i + projects.length) % projects.length;
     setIndex(bus.main);
   }, []);
 
@@ -146,9 +146,19 @@ export function Archive() {
       // Scrolling on is always allowed. It simply puts the film away.
       ScrollTrigger.create({ trigger: el, start: "top 65%", end: () => (isUpright() ? "bottom 74%" : "bottom 40%"), onToggle: (self) => !self.isActive && close() }),
     ];
+    // The room is drawn into the space between the title and the name of the film.
+    const name = new ResizeObserver(() => {
+      if (!isUpright()) return;
+      const title = view.current!.querySelector<HTMLElement>(".archive__intro")!;
+      bus.head = title.offsetTop + title.offsetHeight + 10;
+      bus.foot = view.current!.offsetHeight - label.current!.offsetTop + 14;
+    });
+    name.observe(label.current!);
+    name.observe(view.current!);
     const settle = requestAnimationFrame(() => ScrollTrigger.refresh());
     return () => {
       cancelAnimationFrame(settle);
+      name.disconnect();
       triggers.forEach((t) => t.kill());
     };
   }, [close]);
@@ -212,34 +222,47 @@ export function Archive() {
     bus.screens[Math.min(Math.max(i + by, 0), last)]?.focus({ preventScroll: true });
   };
 
-  /* On a phone a finger pulls the camera along the stage. Up and down still scrolls the page. */
-  const swipe = useRef({ on: false, moved: false, x: 0, t: 0 });
+  /* On a phone a finger turns the stage, and a throw carries it on. Up and down still scrolls the page. */
+  const swipe = useRef({ on: false, moved: false, x: 0, v: 0, last: 0, at: 0 });
   const down = (e: PointerEvent) => {
-    swipe.current = { on: isUpright() && e.isPrimary && !(e.target as HTMLElement).closest(".archive__desk"), moved: false, x: e.clientX, t: e.timeStamp };
+    swipe.current = { v: 0, last: 0, at: 0, on: isUpright() && e.isPrimary && !(e.target as HTMLElement).closest(".archive__desk"), moved: false, x: e.clientX };
   };
   const pull = (e: PointerEvent) => {
     const s = swipe.current;
     if (!s.on || (e.pointerType === "mouse" && !e.buttons)) return;
     const dx = e.clientX - s.x;
     if (!s.moved && Math.abs(dx) < 8) return;
-    s.moved = true;
+    // The first few pixels only decide that this is a swipe; the stage starts from rest.
+    if (!s.moved) [s.moved, s.x, s.last, s.at] = [true, e.clientX, e.clientX, e.timeStamp];
+    const gap = e.timeStamp - s.at;
+    if (gap > 0) {
+      s.v += ((e.clientX - s.last) / gap - s.v) * Math.min(1, gap / 40);
+      [s.last, s.at] = [e.clientX, e.timeStamp];
+    }
     if (bus.open >= 0) return;
     bus.dragging = true;
-    const end = (bus.main === 0 && dx > 0) || (bus.main === last && dx < 0);
-    bus.swipe = ((dx * (end ? 0.3 : 1)) / window.innerWidth) * 0.284;
+    bus.swipe = (e.clientX - s.x) * bus.grip;
   };
   const up = (e: PointerEvent) => {
     const s = swipe.current;
     if (!s.on) return;
     s.on = false;
     if (!s.moved) return;
-    bus.dragging = false;
-    bus.swipe = 0;
     const dx = e.clientX - s.x;
-    const quick = Math.abs(dx) / Math.max(e.timeStamp - s.t, 1) > 0.35;
-    if (e.type === "pointerup" && Math.abs(dx) > (quick ? 24 : window.innerWidth * 0.22)) {
-      if (bus.open >= 0) step(dx < 0 ? 1 : -1);
-      else show(bus.main + (dx < 0 ? 1 : -1));
+    // A finger that rests before it lifts throws nothing.
+    const speed = e.timeStamp - s.at > 90 ? 0 : s.v;
+    if (bus.open >= 0) {
+      if (e.type === "pointerup" && Math.abs(dx) > (Math.abs(speed) > 0.3 ? 24 : window.innerWidth * 0.22)) step(dx < 0 ? 1 : -1);
+    } else {
+      // The stage runs out the way a thrown thing does, and stops at the film nearest to that place.
+      const here = (bus.angles[bus.main] ?? 0) - bus.swipe;
+      const rest = here - (e.type === "pointerup" ? speed * 190 * bus.grip : 0);
+      let next = bus.main;
+      bus.angles.forEach((a, i) => { if (Math.abs(around(a - rest)) < Math.abs(around(bus.angles[next] - rest))) next = i; });
+      if (next === bus.main && Math.abs(speed) > 0.3 && Math.abs(dx) > 20) next += dx < 0 ? 1 : -1;
+      bus.dragging = false;
+      bus.swipe = 0;
+      show(next);
     }
     // The click that belongs to this finger is not a choice.
     window.setTimeout(() => { s.moved = false; }, 60);
@@ -273,12 +296,12 @@ export function Archive() {
         </div>
 
         <div className="archive__label" ref={label} aria-hidden={watching}>
-          <button className="archive__turn" onClick={() => show(index - 1)} disabled={index === 0} aria-label="Previous film"><CaretLeft size={26} weight="light" /></button>
+          <button className="archive__turn" onClick={() => show(index - 1)} aria-label="Previous film"><CaretLeft size={26} weight="light" /></button>
           <div className="archive__name" key={film.slug}>
             <h3><span>{film.title}</span></h3>
             <p><span>{film.category}, {film.duration}</span></p>
           </div>
-          <button className="archive__turn" onClick={() => show(index + 1)} disabled={index === last} aria-label="Next film"><CaretRight size={26} weight="light" /></button>
+          <button className="archive__turn" onClick={() => show(index + 1)} aria-label="Next film"><CaretRight size={26} weight="light" /></button>
         </div>
 
         {playing && (
