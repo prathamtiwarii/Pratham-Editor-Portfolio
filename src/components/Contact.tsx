@@ -2,12 +2,13 @@ import { useRef } from "react";
 import { site } from "../content";
 import { bus, setScene } from "../lib/bus";
 import { ScrollTrigger, useMotion } from "../lib/motion";
+import { BrandLogo } from "./BrandLogo";
 import "../styles/contact.css";
 
 /** Closes the way the hero opened: the playhead crosses the words and lights them. */
 export function Contact() {
   const root = useRef<HTMLElement>(null);
-  const { headline, text, email, links } = site.contact;
+  const { headline, text, links } = site.contact;
 
   useMotion(root, (el) => {
     const title = el.querySelector<HTMLElement>(".contact__title")!;
@@ -50,11 +51,13 @@ export function Contact() {
       </h2>
       <div className="contact__body">
         <p>{text}</p>
-        <a className="contact__email" data-magnet href={`mailto:${email}`}>{email}</a>
         <ul className="contact__links">
           {links.map((l) => (
             <li key={l.label}>
-              {l.url ? <a href={l.url} target="_blank" rel="noreferrer">{l.label}</a> : <span>{l.label}</span>}
+              <a className={`contact__link is-${l.logo}`} href={l.url} {...(/^https/.test(l.url) ? { target: "_blank", rel: "noreferrer" } : {})}>
+                <BrandLogo name={l.logo} />
+                <span className="contact__who"><span className="contact__on">{l.label}</span> <span className="contact__name">{l.name}</span></span>
+              </a>
             </li>
           ))}
         </ul>

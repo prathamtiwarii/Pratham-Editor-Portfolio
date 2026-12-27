@@ -13,12 +13,12 @@ window.SITE = {
   contact: {
     headline: ["Have a story", "to tell?"],
     text: "Let's create something worth watching.",
-    email: "prathamtiwari360@gmail.com",
-    // Paste a full link between the quotes to switch it on, for example
-    // "https://www.instagram.com/yourname"
+    // Four ways to reach you. "logo" is whatsapp, discord, instagram or gmail.
     links: [
-      { label: "Instagram", url: "https://instagram.com/prathamtiwarii" },
-      { label: "WhatsApp", url: "https://wa.me/919769116582" },
+      { label: "WhatsApp", name: "+91 9769116582", logo: "whatsapp", url: "https://wa.me/919769116582" },
+      { label: "Discord", name: "deadpunkk", logo: "discord", url: "https://discord.com/users/374848317475127296" },
+      { label: "Instagram", name: "@prathamtiwarii", logo: "instagram", url: "https://www.instagram.com/prathamtiwarii/" },
+      { label: "Gmail", name: "prathamtiwari360@gmail.com", logo: "gmail", url: "mailto:prathamtiwari360@gmail.com" },
     ],
   },
 

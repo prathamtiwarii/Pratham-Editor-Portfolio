@@ -14,7 +14,7 @@ export type Project = {
 export type Site = {
   name: string;
   fullName: string;
-  contact: { headline: string[]; text: string; email: string; links: { label: string; url: string }[] };
+  contact: { headline: string[]; text: string; links: { label: string; name: string; logo: string; url: string }[] };
   showreel: { label: string; video: string; videoPhone?: string; poster: string; full: string; down: string; emptyMessage: string };
   intro: { name: string; line: string; click: string; tap: string; skip: string };
   hero: { role: string; intro: string; cta: string; shots: string[] };
