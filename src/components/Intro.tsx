@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { site } from "../content";
 import { gsap, prefersReduced } from "../lib/motion";
+import { bus } from "../lib/bus";
 import { drawHand, HAND_SIZE, PixelLine, portal } from "../lib/pixels";
+import { allow } from "../lib/sound";
 import { Typewriter, type Sound } from "../lib/typewriter";
 import "../styles/intro.css";
 
@@ -113,18 +115,19 @@ export function Intro({ ready, onOpen, onDone }: Props) {
       let last = since, quiet = since;
       tl.pause();
       const look = () => {
-        if (!live || stage !== "typing") return;
+        if (!live || stage !== "typing") return gsap.ticker.remove(look);
         const now = performance.now();
         if (now - last > 50 || !isReady.current) quiet = now;
         last = now;
         if (now - quiet > 320 || now - since > 2500) {
           dot.style.opacity = "1";
+          gsap.ticker.remove(look);
           return void tl.play();
         }
         dot.style.opacity = (now - since) % 1000 < 560 ? "1" : "0";
-        requestAnimationFrame(look);
       };
-      requestAnimationFrame(look);
+      // On the ticker, which would otherwise fall asleep here and wake up with a jump over the first letters.
+      gsap.ticker.add(look);
     };
 
     const intro = () => {
@@ -209,6 +212,7 @@ export function Intro({ ready, onOpen, onDone }: Props) {
       if (stage !== "waiting") return;
       stage = "pressed";
       byKey = key;
+      allow(bus.reelVideo);
       tapping?.kill();
       blink?.kill();
       gsap.set(dot, { opacity: 1 });
@@ -230,6 +234,7 @@ export function Intro({ ready, onOpen, onDone }: Props) {
     leave.current = () => {
       if (stage === "pressed" || stage === "gone") return;
       stage = "pressed";
+      allow(bus.reelVideo);
       typing?.kill();
       tapping?.kill();
       blink?.kill();

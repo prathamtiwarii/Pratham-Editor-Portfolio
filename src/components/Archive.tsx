@@ -3,7 +3,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Keyboar
 import { projects, site, videoOf } from "../content";
 import { bus, setScene } from "../lib/bus";
 import { ScrollTrigger } from "../lib/motion";
-import { phoneFull, PlayerBar, sound, toggle, toggleMute } from "./PlayerBar";
+import { sound } from "../lib/sound";
+import { phoneFull, PlayerBar, toggle, toggleMute } from "./PlayerBar";
 import "../styles/player.css";
 import "../styles/archive.css";
 

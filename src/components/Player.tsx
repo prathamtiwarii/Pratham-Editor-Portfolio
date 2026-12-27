@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { phoneFull, PlayerBar, sound, toggle, toggleMute } from "./PlayerBar";
+import { begin } from "../lib/sound";
+import { phoneFull, PlayerBar, toggle, toggleMute, touchFilm } from "./PlayerBar";
 import "../styles/player.css";
 
 type Props = {
@@ -12,11 +13,11 @@ type Props = {
   frameClass?: string;
   /** Listen for shortcuts on the whole page, used by the full screen theatre. */
   globalKeys?: boolean;
-  /** Starts without sound, for a film nobody pressed play on. */
-  quiet?: boolean;
+  /** Nobody pressed play on this film, so the browser may hold back its sound. */
+  alone?: boolean;
 };
 
-export function Player({ src, poster, title, format, duration, frameClass = "", globalKeys, quiet }: Props) {
+export function Player({ src, poster, title, format, duration, frameClass = "", globalKeys, alone }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [full, setFull] = useState(false);
@@ -24,8 +25,7 @@ export function Player({ src, poster, title, format, duration, frameClass = "", 
 
   useEffect(() => {
     const film = video.current!;
-    film.muted = quiet || sound.muted;
-    film.play().catch(() => {});
+    begin(film).catch(() => {});
     const onFull = () => setFull(document.fullscreenElement === root.current);
     document.addEventListener("fullscreenchange", onFull);
     return () => {
@@ -78,11 +78,11 @@ export function Player({ src, poster, title, format, duration, frameClass = "", 
       <div className={`player__frame ${frameClass}`}>
         <video
           ref={video} src={src} poster={poster || undefined} playsInline preload="auto" aria-label={title}
-          onClick={() => toggle(video.current!)} onError={(e) => e.currentTarget.hasAttribute("src") && setFailed(true)}
+          onClick={() => touchFilm(video.current!)} onError={(e) => e.currentTarget.hasAttribute("src") && setFailed(true)}
         />
         {failed && <p className="player__error" role="alert">This film could not be loaded. Check that the video file is still in its folder.</p>}
       </div>
-      <PlayerBar film={video} full={full} duration={duration} onFull={toggleFull} spoken={quiet} />
+      <PlayerBar film={video} full={full} duration={duration} onFull={toggleFull} spoken={alone} />
     </div>
   );
 }

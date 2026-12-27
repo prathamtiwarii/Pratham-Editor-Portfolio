@@ -1,14 +1,13 @@
 import { CornersIn, CornersOut, Pause, Play, SpeakerHigh, SpeakerSlash } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { sound } from "../lib/sound";
 import { clock } from "../lib/time";
 
-/** Remembered while the visitor steps from film to film. */
-export const sound = { muted: false };
 
 /** Play, seek, sound and full screen for any video element. The same bar everywhere on the site. */
 export function PlayerBar({ film, full, duration, onFull, spoken }: {
   film: RefObject<HTMLVideoElement | null>; full: boolean; duration?: string; onFull: () => void;
-  /** Says in words that the sound is off, for a film that started by itself. */
+  /** Says in words that the sound is off, for a film the browser would only start silent. */
   spoken?: boolean;
 }) {
   const root = useRef<HTMLDivElement>(null);
@@ -73,6 +72,11 @@ export function PlayerBar({ film, full, duration, onFull, spoken }: {
 }
 
 export const toggle = (el: HTMLVideoElement) => (el.paused ? void el.play().catch(() => {}) : el.pause());
+/** A click on the picture itself. If the browser held back the sound, that is what the first click is for. */
+export const touchFilm = (el: HTMLVideoElement) => {
+  if (!el.paused && el.muted && !sound.muted) el.muted = false;
+  else toggle(el);
+};
 export const toggleMute = (el: HTMLVideoElement) => {
   sound.muted = !el.muted;
   el.muted = sound.muted;

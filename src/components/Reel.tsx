@@ -2,7 +2,8 @@ import { Play } from "@phosphor-icons/react";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { site } from "../content";
 import { bus } from "../lib/bus";
-import { phoneFull, PlayerBar, toggle, toggleMute } from "./PlayerBar";
+import { begin } from "../lib/sound";
+import { phoneFull, PlayerBar, toggle, toggleMute, touchFilm } from "./PlayerBar";
 import "../styles/player.css";
 
 /**
@@ -29,13 +30,12 @@ export function Reel({ here, bring }: { here: boolean; bring: () => void }) {
     };
   }, []);
 
-  // It starts by itself, without sound, once its screen stands still. A browser that refuses gets a play button.
+  // It starts by itself, with its sound, once its screen stands still. A browser that refuses gets a play button.
   useEffect(() => {
     if (!here || !site.showreel.video) return;
     if (bus.opening < 0.8) return setState((s) => (s === "waiting" ? "asking" : s));
     const film = video.current!;
-    film.muted = true;
-    film.play().catch(() => film.error || setState("asking"));
+    begin(film).catch(() => film.error || setState("asking"));
   }, [here]);
 
   const full = () => {
@@ -58,7 +58,7 @@ export function Reel({ here, bring }: { here: boolean; bring: () => void }) {
 
   return (
     <section className="showreel" id="showreel" aria-label={site.showreel.label} onFocus={() => bus.opening < 0.9 && bring()} onKeyDown={keys}>
-      <button className="showreel__play" data-cursor={state === "asking" ? "play" : "link"} onClick={() => toggle(video.current!)} aria-label="Play or pause the showreel">
+      <button className="showreel__play" data-cursor={state === "asking" ? "play" : "link"} onClick={() => touchFilm(video.current!)} aria-label="Play or pause the showreel">
         {state === "asking" && <Play weight="fill" />}
       </button>
       {!site.showreel.video && here && <p className="showreel__message">{site.showreel.emptyMessage}</p>}

@@ -49,7 +49,7 @@ export function Showreel({ phase }: { phase: Phase }) {
     <section className="showreel showreel--flat" id="showreel" ref={root} aria-label={label}>
       <div className="showreel__screen">
         {started ? (
-          <Player src={video} poster={poster} title={label} format="wide" quiet={started === "alone"} />
+          <Player src={video} poster={poster} title={label} format="wide" alone={started === "alone"} />
         ) : (
           <>
             {poster && <img className="showreel__poster" src={poster} alt="" decoding="async" />}
