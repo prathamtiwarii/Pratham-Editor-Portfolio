@@ -9,7 +9,7 @@ The typed words, the pixel hand and the portal play once per page load. The word
 
 ## Change the showreel
 1. Copy the new film over `site/media/showreel/showreel.mp4`. The one there is a smaller web copy of your 2026 reel.
-2. Replace the still picture `site/media/showreel/showreel.webp`.
+2. Replace the still picture `site/media/showreel/showreel.webp` with the first frame of the new film. The screen flies in with it, so it has to match.
 3. Phones play a lighter copy, `site/media/showreel/showreel-phone.mp4`. Replace that too, or remove the `videoPhone` line in `content.js`.
 4. Run `npm run stills`, so the 3D room shows the new still.
 5. For no showreel at all, set `video` and `poster` to `""` in `content.js`, under SHOWREEL.

@@ -59,7 +59,7 @@ export function buildReel(w: number, h: number, anisotropy: number) {
   const back = new THREE.BoxGeometry(w + 0.06, h + 0.06, 0.12);
   const lines = new THREE.EdgesGeometry(plane);
   const front = screenFace(still, {});
-  // Laid over the still, so the change from one to the other is a dissolve.
+  // Laid over the still. The still is the film's own first frame, so the change is quick and goes unseen.
   const live = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, fog: false, toneMapped: false });
   const shell = new THREE.MeshStandardMaterial({ color: "#0b0b0d", roughness: 0.5, metalness: 0.4 });
   const wire = new THREE.LineBasicMaterial({ color: "#6d7484", transparent: true, opacity: 0.5, fog: false });
@@ -112,7 +112,7 @@ export function buildReel(w: number, h: number, anisotropy: number) {
 
       const video = bus.reelVideo;
       const ready = !!video && video.readyState >= 2 && video.currentTime > 0.02;
-      s.live = damp(s.live, ready && k >= 1 ? 1 : 0, 7, dt);
+      s.live = damp(s.live, ready && k >= 1 ? 1 : 0, 40, dt);
       if (s.live > 0.995) s.live = 1;
 
       // In front of the film the page shows it. As soon as the camera leaves, the room's own copy takes over.

@@ -25,7 +25,7 @@ window.SITE = {
   /* ---------- 2. SHOWREEL: to change it, put in a new MP4 ----------
      a) Copy your film to   site/media/showreel/showreel.mp4
      b) Set video to        "media/showreel/showreel.mp4"
-     poster is optional: an image shown before the film plays.       */
+     poster is the film's own first frame. The screen flies in with it, then the film plays on from there. */
   showreel: {
     label: "SHOWREEL / 2026",
     video: "media/showreel/showreel.mp4",
