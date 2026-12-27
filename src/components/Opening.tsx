@@ -61,7 +61,11 @@ export function Opening({ staged, phase, onOpen }: { staged: boolean; phase: Pha
       el.classList.toggle("is-flying", flown < 0.75);
       film(flown < 0.2);
       if (self.progress < 1) setScene("opening", true);
-      else if (bus.scene === "opening") setScene("opening", false);
+      else {
+        if (bus.scene === "opening") setScene("opening", false);
+        // The page's own film lies above every section, so it never stays behind after a jump.
+        if (bus.reel) bus.reel.style.opacity = "0";
+      }
     };
     const flight = ScrollTrigger.create({ trigger: el, start: "top top", end: "bottom bottom", onUpdate: read, onRefresh: read });
     return () => flight.kill();

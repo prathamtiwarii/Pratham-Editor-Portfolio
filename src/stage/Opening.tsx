@@ -121,8 +121,13 @@ export function Opening({ bus, word, projects, light }: { bus: Bus; word: string
   useFrame((_, step) => {
     const on = bus.scene === "opening";
     group.current!.visible = on;
-    if (!on) return;
     const s = now.current;
+    if (!on) {
+      // A jump to another section skips the flight: put the film away and start fresh on return.
+      s.path = NaN;
+      reel.shown = 0;
+      return;
+    }
     const dt = Math.min(step, 0.05);
     s.t += dt;
     const view = camera as THREE.PerspectiveCamera;
