@@ -4,6 +4,7 @@ import type { Phase } from "../App";
 import { reelSource, site } from "../content";
 import { gsap, prefersReduced } from "../lib/motion";
 import { Player } from "./Player";
+import { ScrollHint } from "./ScrollHint";
 import "../styles/showreel.css";
 
 /** Data saver and reduced motion both mean: nothing starts by itself. */
@@ -60,6 +61,7 @@ export function Showreel({ phase }: { phase: Phase }) {
           </>
         )}
       </div>
+      {phase === "here" && <ScrollHint to={() => root.current!.offsetTop + root.current!.offsetHeight} />}
     </section>
   );
 }

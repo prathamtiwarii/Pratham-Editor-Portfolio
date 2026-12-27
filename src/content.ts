@@ -15,10 +15,11 @@ export type Site = {
   name: string;
   fullName: string;
   contact: { headline: string[]; text: string; email: string; links: { label: string; url: string }[] };
-  showreel: { label: string; video: string; videoPhone?: string; poster: string; emptyMessage: string };
+  showreel: { label: string; video: string; videoPhone?: string; poster: string; full: string; down: string; emptyMessage: string };
   intro: { name: string; line: string; click: string; tap: string; skip: string };
   hero: { role: string; intro: string; cta: string; shots: string[] };
   videoBase: string;
+  phoneBase?: string;
   work: { title: string; text: string; hint: string; hintTouch: string; back: string };
   projects: Project[];
   services: { title: string; items: { name: string; text: string; project: string }[] };
@@ -44,7 +45,19 @@ export const projectBySlug = (slug: string) => site.projects.find((p) => p.slug 
 
 export const posterOf = (p: Project) => `media/posters/${p.slug}.webp`;
 export const previewOf = (p: Project) => `media/previews/${p.slug}.mp4`;
-export const videoOf = (p: Project) => encodeURI(site.videoBase + p.file);
+/** Small enough that a lighter film looks the same. */
+const small = () => window.matchMedia("(max-width: 600px), (max-height: 500px) and (pointer: coarse)").matches;
+const full = (p: Project) => encodeURI(site.videoBase + p.file);
+export const videoOf = (p: Project) => (site.phoneBase && small() ? `${site.phoneBase}${p.slug}.mp4` : full(p));
+/** A film without a phone copy plays its full one. Answers false when that was already the one that failed. */
+export function heavier(el: HTMLVideoElement) {
+  const src = el.getAttribute("src");
+  const film = site.phoneBase && src?.startsWith(site.phoneBase) && projects.find((p) => src === `${site.phoneBase}${p.slug}.mp4`);
+  if (!film) return false;
+  el.src = full(film);
+  el.play().catch(() => {});
+  return true;
+}
 
 /** A phone gets its own lighter copy of the showreel. */
 export const reelSource = () =>

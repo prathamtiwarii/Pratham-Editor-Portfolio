@@ -1,5 +1,5 @@
 /* Without the 3D room: the first section of the page, all of it in the window. */
-.showreel--flat { height: 100svh; min-height: 420px; padding: 72px var(--pad) 16px; display: grid; place-items: center; background: var(--void); perspective: 1300px; overflow: hidden; }
+.showreel--flat { position: relative; height: 100svh; min-height: 420px; padding: 72px var(--pad) 16px; display: grid; place-items: center; background: var(--void); perspective: 1300px; overflow: hidden; }
 .showreel__screen { position: relative; width: min(100%, (100svh - 72px - 16px - 64px) * 16 / 9); background: var(--void); }
 .showreel__screen:not(:has(.player)) { aspect-ratio: 16 / 9; outline: 1px solid var(--edge); margin-bottom: 64px; }
 .showreel .player__frame { aspect-ratio: 16 / 9; width: 100%; }
@@ -10,8 +10,8 @@
   transition: color 0.15s;
 }
 .showreel__play svg { width: clamp(44px, 6vw, 92px); height: auto; transition: transform 0.4s var(--out); }
-.showreel__play:hover { color: var(--play); }
-.showreel__play:hover svg { transform: scale(1.08); }
+@media (hover: hover) { .showreel__play:hover { color: var(--play); } }
+@media (hover: hover) { .showreel__play:hover svg { transform: scale(1.08); } }
 .showreel__play:active svg { transform: scale(0.97); }
 .showreel__play:focus-visible { outline-offset: -8px; }
 

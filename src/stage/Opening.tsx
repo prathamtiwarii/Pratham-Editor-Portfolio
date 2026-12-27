@@ -31,7 +31,7 @@ type Key = [at: number, eye: [number, number, number], aim: [number, number, num
 function pathFor(aspect: number, height: number): Key[] {
   const upright = aspect < 0.95;
   // All of the film is in the picture, with the menu above it and the controls below.
-  const tall = SCREEN.h / (SPREAD * Math.max(0.5, (height - 72 - 92) / height));
+  const tall = SCREEN.h / (SPREAD * Math.max(0.5, (height - 72 - 124) / height));
   const wide = SCREEN.w / (SPREAD * aspect * (upright ? 1 : 0.94));
   const seat: Key = [1, [0, SCREEN.y, SCREEN.z + Math.max(tall, wide)], [0, SCREEN.y, SCREEN.z - 4]];
   if (upright) {
@@ -159,7 +159,7 @@ export function Opening({ bus, word, projects, light }: { bus: Bus; word: string
     // The letters are under the floor while the film has the room, and rise as the camera leaves it.
     name.current!.position.y = -(upright ? 3.4 : 1.8) * smooth(upright ? 0.28 : 0.46, upright ? 0.86 : 0.84, s.path);
 
-    reel.update(bus, s.path, dt, SCREEN);
+    reel.update(bus, s.path, dt, SCREEN, upright);
     // In front of the film the wall only holds the film's own light. For the name it is the grey studio again.
     const alone = smooth(0.35, 0.92, s.path);
     set.wall.uniforms.uColor.value.copy(WALL).lerp(reel.tint, alone);
@@ -215,6 +215,8 @@ export function Opening({ bus, word, projects, light }: { bus: Bus; word: string
     let glow = -1;
     set.letters.forEach((l, n) => {
       if (head > l.from + (l.to - l.from) * 0.35 || (s.moved && s.name > 1.4)) l.lit = damp(l.lit, 1, 5, dt);
+      // On a phone the name is in the light as soon as it stands there. The playhead still shows the films in it.
+      else if (upright && s.path < 0.45) l.lit = Math.max(l.lit, damp(l.lit, 0.86, 3.4, dt));
       const on = over >= 0 ? n === over : under(l);
       l.show = damp(l.show, on ? 1 : 0, on ? 16 : 3.4, dt);
       l.clay.color.copy(DARK).lerp(CLAY, l.lit * (1 - l.show * 0.55));

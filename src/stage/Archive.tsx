@@ -78,14 +78,15 @@ export function Archive({ bus, home }: { bus: Bus; home: number }) {
     if (chosen >= 0) s.hero = chosen;
 
     /* The lights: the main screen first, then the stage from left to right. */
-    s.lit = bus.lit ? s.lit + dt : Math.max(0, s.lit - dt * 4);
+    s.lit = bus.lit ? s.lit + dt * (upright ? 1.8 : 1) : Math.max(0, s.lit - dt * 4);
     const lights = smootherstep(s.lit, 0.1, 1.3);
 
-    /* Where the camera wants to be. */
+    /* Where the camera wants to be. On a phone the way is short, and the film is what was asked for. */
+    const quick = upright ? 0.46 : 1;
     s.px = damp(s.px, bus.pointer.inside ? bus.pointer.x : 0, 2.6, dt);
     s.py = damp(s.py, bus.pointer.inside ? bus.pointer.y : 0, 2.6, dt);
     const path = s.path.to(bus.work, 0.5, dt);
-    const open = s.open.to(chosen >= 0 ? 1 : 0, chosen >= 0 ? 0.78 : 0.9, dt);
+    const open = s.open.to(chosen >= 0 ? 1 : 0, (chosen >= 0 ? 0.78 : 0.9) * quick, dt);
     const over = chosen < 0 ? bus.over : -1;
     const lean = s.lean.to(over >= 0 ? 1 : 0, 0.75, dt);
     const side = s.side.to(over >= 0 ? films[over].angle : s.side.at, 0.6, dt);
@@ -106,17 +107,17 @@ export function Archive({ bus, home }: { bus: Bus; home: number }) {
       s.dist.jump(fit);
     }
     const swing = goal - (upright && chosen < 0 ? bus.swipe : 0);
-    const turn = bus.dragging ? (s.turn.jump(damp(s.turn.at, swing, 16, dt)), s.turn.at) : s.turn.to(swing, upright && chosen < 0 ? 0.42 : 0.85, dt);
+    const turn = bus.dragging ? (s.turn.jump(damp(s.turn.at, swing, 16, dt)), s.turn.at) : s.turn.to(swing, upright ? (chosen < 0 ? 0.42 : 0.5) : 0.85, dt);
     // Between two films the camera backs off, tracks along the stage and moves in again.
     const back = Math.min(Math.abs(goal - turn) * 9, 2.6);
-    const dist = s.dist.to(fit + (chosen >= 0 && !upright ? back : 0), 0.6, dt);
+    const dist = s.dist.to(fit + (chosen >= 0 && !upright ? back : 0), 0.6 * quick, dt);
 
     const bx = Math.sin(s.t * 0.55) * 0.07 + Math.sin(s.t * 0.23 + 1) * 0.05;
     const by = Math.sin(s.t * 0.43 + 1) * 0.045;
     if (upright) {
       // On a phone the camera stands close and tracks along the stage.
       const reach = 2.565 / 0.87 / (2 * TAN * aspect);
-      around(eye, R - reach - (1 - path) * 4.5, 2 + (1 - path) * 0.7, turn);
+      around(eye, R - reach - (1 - path) * 0.8, 2 + (1 - path) * 0.2, turn);
       around(aim, R, 1.62, turn);
     } else {
       // Far enough back that both ends of the stage are always in the picture.
@@ -192,7 +193,7 @@ export function Archive({ bus, home }: { bus: Bus; home: number }) {
     /* The ten screens. */
     let redAt = -1, redPower = 0;
     films.forEach((f, i) => {
-      const out = s.out[i].to(i === chosen ? 1 : 0, i === chosen ? 0.66 : 0.6, dt);
+      const out = s.out[i].to(i === chosen ? 1 : 0, (i === chosen ? 0.66 : 0.6) * quick, dt);
       const near = (s.near[i] = damp(s.near[i], i === over || (upright && i === bus.main && chosen < 0) ? 1 : 0, 6, dt));
       // The film on the main screen stays a little brighter, so the two belong together.
       s.glow[i] = damp(s.glow[i], i === over || (over < 0 && i === bus.main) ? 1 : 0, 5, dt);
@@ -259,13 +260,13 @@ export function Archive({ bus, home }: { bus: Bus; home: number }) {
     }
 
     // The real film, with sound, takes over once its screen has arrived. Red light wipes it in.
-    const here = chosen >= 0 && s.out[chosen].at > 0.985 && open > 0.97 ? chosen : -1;
+    const here = chosen >= 0 && s.out[chosen].at > (upright ? 0.93 : 0.985) && open > (upright ? 0.9 : 0.97) ? chosen : -1;
     if (here !== s.arrived) {
       s.arrived = here;
       bus.arrived = here;
       if (here >= 0) bus.onArrive(here);
     }
-    s.wipe = bus.reveal && here >= 0 ? Math.min(1, s.wipe + dt / 0.9) : Math.max(0, chosen === here ? 0 : s.wipe - dt * 2);
+    s.wipe = bus.reveal && here >= 0 ? Math.min(1, s.wipe + dt / (upright ? 0.5 : 0.9)) : Math.max(0, chosen === here ? 0 : s.wipe - dt * 2);
     if (bus.feature && chosen >= 0) {
       const f = films[chosen];
       const [cw, ch] = f.tall ? [720, 1280] : [1280, 720];

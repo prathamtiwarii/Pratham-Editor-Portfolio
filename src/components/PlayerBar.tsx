@@ -31,6 +31,8 @@ export function PlayerBar({ film, full, duration, onFull, spoken }: {
     on.forEach(([name, run]) => el.addEventListener(name, run));
     let frame = 0;
     const paint = () => {
+      // The bar may be gone one frame before it is told so.
+      if (!root.current) return;
       const at = el.duration ? el.currentTime / el.duration : 0;
       root.current!.style.setProperty("--at", String(at));
       range.current!.value = String(at * 1000);
@@ -80,6 +82,11 @@ export const touchFilm = (el: HTMLVideoElement) => {
 export const toggleMute = (el: HTMLVideoElement) => {
   sound.muted = !el.muted;
   el.muted = sound.muted;
+};
+/** A wide film fills a phone only when the phone lies on its side. Phones that allow it are turned by the site. */
+export const turnWide = () => {
+  const way = screen.orientation as (ScreenOrientation & { lock?: (to: string) => Promise<void> }) | undefined;
+  if (window.innerWidth < window.innerHeight) way?.lock?.("landscape").catch(() => {});
 };
 /** iPhone only offers full screen on the video element itself. */
 export const phoneFull = (el: HTMLVideoElement) => (el as HTMLVideoElement & { webkitEnterFullscreen?: () => void }).webkitEnterFullscreen?.();

@@ -15,7 +15,15 @@
     <link rel="preload" as="image" href="./media/hero/first-tall.webp" media="(max-aspect-ratio: 1/1)" />
   </head>
   <body>
+    <!-- The intro's red pixel, there before any script has loaded. The page replaces it. -->
+    <style>
+      body { background: #0a0a0b; margin: 0; }
+      .first-pixel { --p: clamp(5px, min(0.8vw, 1.04vh), 9px); position: fixed; left: calc(50% - var(--p)); top: calc(50% + var(--p) * 14); width: calc(var(--p) * 2); height: calc(var(--p) * 2); background: #ff3b2f; box-shadow: 0 0 0 200vmax #000; }
+    </style>
     <div id="root"></div>
+    <script>
+      if (!location.hash && !/[?&]nointro\b/.test(location.search)) document.getElementById("root").innerHTML = '<i class="first-pixel"></i>';
+    </script>
     <noscript>
       <h1>Pratham Tiwari</h1>
       <p>Video editor and visual storyteller. Please turn on JavaScript to watch the work.</p>

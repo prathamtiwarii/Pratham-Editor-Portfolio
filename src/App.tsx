@@ -90,7 +90,7 @@ export function App() {
       return setPhase("here");
     }
     setPhase("flying");
-    flight.current = gsap.fromTo(bus, { fly: 0 }, { fly: 1, duration: 1.6, delay: 0.08, ease: "none", onComplete: () => setPhase("here") });
+    flight.current = gsap.fromTo(bus, { fly: 0 }, { fly: 1, duration: window.matchMedia("(hover: none)").matches ? 1.3 : 1.6, delay: 0.08, ease: "none", onComplete: () => setPhase("here") });
   }, []);
   useLayoutEffect(() => {
     if (phase === "intro") bus.fly = 0;

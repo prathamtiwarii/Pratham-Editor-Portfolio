@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { heavier } from "../content";
 import { begin } from "../lib/sound";
-import { phoneFull, PlayerBar, toggle, toggleMute, touchFilm } from "./PlayerBar";
+import { phoneFull, PlayerBar, toggle, toggleMute, touchFilm, turnWide } from "./PlayerBar";
 import "../styles/player.css";
 
 type Props = {
@@ -43,7 +44,7 @@ export function Player({ src, poster, title, format, duration, frameClass = "", 
   };
   const toggleFull = () => {
     if (document.fullscreenElement) return void document.exitFullscreen();
-    if (root.current?.requestFullscreen) return void root.current.requestFullscreen();
+    if (root.current?.requestFullscreen) return void root.current.requestFullscreen().then(() => format === "wide" && turnWide(), () => {});
     phoneFull(video.current!);
   };
 
@@ -78,7 +79,7 @@ export function Player({ src, poster, title, format, duration, frameClass = "", 
       <div className={`player__frame ${frameClass}`}>
         <video
           ref={video} src={src} poster={poster || undefined} playsInline preload="auto" aria-label={title}
-          onClick={() => touchFilm(video.current!)} onError={(e) => e.currentTarget.hasAttribute("src") && setFailed(true)}
+          onClick={() => touchFilm(video.current!)} onError={(e) => e.currentTarget.hasAttribute("src") && !heavier(e.currentTarget) && setFailed(true)}
         />
         {failed && <p className="player__error" role="alert">This film could not be loaded. Check that the video file is still in its folder.</p>}
       </div>

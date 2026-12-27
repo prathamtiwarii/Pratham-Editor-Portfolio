@@ -39,7 +39,7 @@ html { scrollbar-gutter: stable; }
 }
 .can-skip .intro__skip { opacity: 1; visibility: visible; }
 .intro.is-open .intro__skip { visibility: hidden; opacity: 0; transition: none; }
-.intro__skip:hover { color: var(--text); }
+@media (hover: hover) { .intro__skip:hover { color: var(--text); } }
 .intro.is-open { pointer-events: none; }
 .intro__rim { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .intro__rim path { fill: none; stroke: var(--play); stroke-width: 0; }

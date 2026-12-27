@@ -17,7 +17,7 @@
 .feature__text p { max-width: 36ch; font-size: 1.12em; color: rgb(240 240 242 / 0.82); }
 .feature__play { display: flex; align-items: center; gap: 18px; margin-top: 8px; font-weight: 560; }
 .feature__play i { display: grid; place-content: center; width: 68px; height: 68px; background: var(--text); color: var(--black); transition: background-color 0.2s, transform 0.5s var(--out); }
-.feature__play:hover i { background: var(--play); transform: scale(1.08); }
+@media (hover: hover) { .feature__play:hover i { background: var(--play); transform: scale(1.08); } }
 .feature__play:active i { transform: scale(0.97); }
 
 .track {

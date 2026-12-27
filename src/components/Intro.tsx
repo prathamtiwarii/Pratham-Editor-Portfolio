@@ -42,6 +42,8 @@ export function Intro({ ready, onOpen, onDone }: Props) {
   call.current = { onOpen, onDone };
   const [touch] = useState(() => window.matchMedia("(hover: none)").matches);
   const words = touch ? tap : click;
+  /** On a phone the same scene is told in less time. */
+  const pace = touch ? 0.66 : 1;
 
   useEffect(() => {
     const el = root.current!;
@@ -78,7 +80,8 @@ export function Intro({ ready, onOpen, onDone }: Props) {
     const block = (x: number, y: number, w: number, h: number) => gsap.set(dot, { x, y, scaleX: w / 10, scaleY: h / 10 });
     const follow = (l: PixelLine, node: HTMLElement) => {
       const size = parseFloat(getComputedStyle(node).fontSize);
-      const shift = (l.width - l.end - (l.count ? size * 0.62 : 0)) / 2;
+      // The letters stand in the middle; the cursor hangs on to them.
+      const shift = (l.width - l.end) / 2;
       node.style.transform = `translate3d(${shift.toFixed(1)}px,0,0)`;
       const w = size * 0.48, h = size * 0.74;
       block(node.offsetLeft - l.width / 2 + shift + l.end + (l.count ? size * 0.12 : -w / 2 + 0), node.offsetTop + (node.offsetHeight - h) / 2, w, h);
@@ -145,13 +148,13 @@ export function Intro({ ready, onOpen, onDone }: Props) {
       const tl = gsap.timeline({ onComplete: wait });
       typing = tl;
       settle();
-      tl.set(dot, { opacity: 1 }, 0.4).set(dot, { opacity: 0 }, 0.62).set(dot, { opacity: 1 }, 0.76);
+      tl.set(dot, { opacity: 1 }, touch ? 0 : 0.4).set(dot, { opacity: 0 }, 0.62 * pace).set(dot, { opacity: 1 }, 0.76 * pace);
       const grow = { part: 0 };
-      tl.to(grow, { part: 1, duration: 0.38, ease: "none", onUpdate: () => drawHand(hand, grow.part) }, 0.9);
+      tl.to(grow, { part: 1, duration: 0.38, ease: "none", onUpdate: () => drawHand(hand, grow.part) }, touch ? 0.5 : 0.9);
       tl.add(() => {
         lines.ask.show(lines.ask.length);
         el.classList.add("can-skip");
-      }, 1.2);
+      }, touch ? 0.7 : 1.2);
       if (early !== null) press.current(early);
     };
 
@@ -164,7 +167,7 @@ export function Intro({ ready, onOpen, onDone }: Props) {
       follow(lines.name, title);
       const to = pixel();
       gsap.set(dot, from);
-      const GO = 0.26;
+      const GO = 0.26 * pace;
       const grow = { part: 1 };
       tl.add(() => el.classList.add("is-telling"), GO);
       tl.to(grow, { part: 0, duration: 0.18, ease: "none", onUpdate: () => drawHand(hand, grow.part) }, GO);
@@ -175,18 +178,18 @@ export function Intro({ ready, onOpen, onDone }: Props) {
         const kind: Sound = word[i] === " " ? "space" : "key";
         machine?.play(kind, (i / (word.length - 1)) * 2 - 1, gain);
       };
-      let t = type(tl, lines.name, title, (i) => NAME[i % NAME.length], GO + 0.4, keys(name, 1));
+      let t = type(tl, lines.name, title, (i) => NAME[i % NAME.length] * (touch ? 0.8 : 1), GO + 0.4, keys(name, 1));
       tl.add(() => machine?.play("return", 0, 0.9), t + 0.03);
-      tl.set(dot, { opacity: 0 }, t + 0.16).set(dot, { opacity: 1 }, t + 0.32);
-      tl.add(() => follow(lines.line, text), t + 0.46);
-      t = type(tl, lines.line, text, () => LINE, t + 0.52, keys(line, 0.85));
+      tl.set(dot, { opacity: 0 }, t + 0.16 * pace).set(dot, { opacity: 1 }, t + 0.32 * pace);
+      tl.add(() => follow(lines.line, text), t + 0.46 * pace);
+      t = type(tl, lines.line, text, () => LINE * (touch ? 0.78 : 1), t + 0.52 * pace, keys(line, 0.85));
       // The words step down and make room, and the cursor shrinks to the pixel that opens.
-      const go = t + 0.3;
+      const go = t + 0.3 * pace;
       tl.add(() => {
         el.classList.add("is-low");
         title.style.transform = text.style.transform = "none";
       }, go);
-      tl.to(dot, { x: () => view.w / 2 - view.px, y: () => view.h / 2 - view.px, scaleX: () => view.px / 5, scaleY: () => view.px / 5, duration: 0.42, ease: "power3.inOut" }, go);
+      tl.to(dot, { x: () => view.w / 2 - view.px, y: () => view.h / 2 - view.px, scaleX: () => view.px / 5, scaleY: () => view.px / 5, duration: 0.42 * (touch ? 0.8 : 1), ease: "power3.inOut" }, go);
     };
 
     /** Everything is told. If the room is still loading, the pixel blinks until it is there. */

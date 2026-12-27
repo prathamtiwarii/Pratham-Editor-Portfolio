@@ -6,7 +6,7 @@
 .theatre[open] { display: grid; align-content: center; justify-content: center; animation: theatre-in 0.3s var(--out); }
 @keyframes theatre-in { from { opacity: 0; } }
 .theatre__close { position: fixed; top: 10px; right: calc(var(--pad) - 13px); width: 52px; height: 52px; display: grid; place-content: center; z-index: 1; transition: color 0.15s; }
-.theatre__close:hover, .theatre__step button:hover { color: var(--play); }
+@media (hover: hover) { .theatre__close:hover, .theatre__step button:hover { color: var(--play); } }
 
 .theatre h2 { font-size: clamp(24px, 2.4vw, 42px); font-stretch: 112%; letter-spacing: -0.02em; line-height: 1.1; }
 .theatre__text { display: flex; justify-content: space-between; gap: var(--gap); }

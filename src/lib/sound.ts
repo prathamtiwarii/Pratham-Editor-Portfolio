@@ -6,6 +6,7 @@ export const sound = { muted: false };
  * some browsers only let a film speak if a click has touched that very film.
  */
 export function allow(film: HTMLVideoElement | null) {
+  likeFilm();
   if (!film?.paused || !film.hasAttribute("src")) return;
   film.muted = sound.muted;
   film.play().catch(() => {});
@@ -42,4 +43,10 @@ function speakLater(film: HTMLVideoElement) {
   };
   window.addEventListener("click", heard);
   window.addEventListener("keydown", heard);
+}
+
+/** An iPhone on silent plays films aloud but mutes a page's own sounds. This asks it to treat them alike. */
+export function likeFilm() {
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  if (session) session.type = "playback";
 }

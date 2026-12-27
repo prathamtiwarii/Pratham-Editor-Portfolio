@@ -5,8 +5,8 @@
 .service h3 { font-size: clamp(28px, 3.7vw, 68px); font-stretch: 112%; letter-spacing: -0.035em; line-height: 1.04; }
 .service h3 button { width: 100%; padding-block: 0.17em; text-align: left; font-stretch: inherit; font-weight: inherit; letter-spacing: inherit; color: var(--mute); transition: color 0.25s; }
 .service h3 span { display: inline-block; transition: transform 0.7s var(--out); }
-.service h3 button:hover { color: var(--text); }
-.service h3 button:hover span { transform: translateX(0.16em); }
+@media (hover: hover) { .service h3 button:hover { color: var(--text); } }
+@media (hover: hover) { .service h3 button:hover span { transform: translateX(0.16em); } }
 .service.is-active h3 button { color: var(--text); }
 .service.is-active h3 span { transform: translateX(0.34em); }
 .service h3 button { position: relative; }
@@ -20,7 +20,7 @@
 .service p { max-width: 42ch; padding-top: 6px; color: var(--mute); }
 .service__watch { margin: 6px 0 20px; padding-block: 8px; font-weight: 560; }
 .service__watch span { background: linear-gradient(var(--play), var(--play)) left 100% / 100% 2px no-repeat; padding-bottom: 5px; transition: background-size 0.25s var(--snap); }
-.service__watch:hover span { background-size: 0 2px; background-position-x: right; }
+@media (hover: hover) { .service__watch:hover span { background-size: 0 2px; background-position-x: right; } }
 
 /* Always the same square. The film stands whole inside it, on a soft copy of itself. */
 .services__frame { position: relative; width: min(80vh, 46vw); aspect-ratio: 1; overflow: hidden; background: var(--char); }
@@ -43,6 +43,8 @@
 .quiet.is-on { opacity: 1; }
 
 @media (max-width: 800px) {
+  .service h3 button { min-height: 44px; padding-block: 0.26em; }
+  .service h3 button::before { top: 0.39em; bottom: 0.35em; }
   .services__body { grid-template-columns: minmax(0, 1fr); gap: 22px; }
   .services__frame { order: -1; width: 100%; max-width: 62svh; margin-inline: auto; }
 }

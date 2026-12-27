@@ -98,7 +98,7 @@ export function buildReel(w: number, h: number, anisotropy: number) {
       body.updateMatrixWorld();
       return points.map((p) => p.v.set(p.x, p.y, 0.006).applyMatrix4(body.matrixWorld));
     },
-    update(bus: Bus, path: number, dt: number, rest: { y: number; z: number }) {
+    update(bus: Bus, path: number, dt: number, rest: { y: number; z: number }, upright: boolean) {
       const k = bus.fly;
       const togo = 1 - k;
       /* Out of the far dark, fast, a little past its place, and back into it. */
@@ -128,8 +128,9 @@ export function buildReel(w: number, h: number, anisotropy: number) {
       moving.visible = live.opacity > 0.001 && (this.shown < 0.995 || path < 0.998);
 
       const on = smoothstep(k, 0.0, 0.2);
-      const calm = smoothstep(path, 0.12, 0.9);
-      const power = on * lerp(0.045, 1, calm);
+      // On a phone the letters stand right in front of the screen, so it goes darker, and sooner.
+      const calm = smoothstep(path, upright ? 0.36 : 0.12, 0.9);
+      const power = on * lerp(upright ? 0.004 : 0.045, 1, calm);
       front.uniforms.uLight.value = power;
       live.color.setScalar(power);
       wire.opacity = 0.5 * on;

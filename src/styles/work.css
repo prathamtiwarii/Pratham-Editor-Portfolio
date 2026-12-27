@@ -37,7 +37,7 @@
   background: var(--black); color: var(--text); transition: background-color 0.15s, color 0.15s;
 }
 .card__play svg { width: 18px; height: 18px; }
-.card__frame:hover .card__play, .card__frame:focus-visible .card__play { background: var(--play); color: var(--black); }
+@media (hover: hover) { .card__frame:hover .card__play, .card__frame:focus-visible .card__play { background: var(--play); color: var(--black); } }
 
 .card__text { padding-top: 18px; display: grid; gap: 6px; }
 .card h3 { font-size: clamp(21px, 1.75vw, 32px); font-stretch: 112%; }
@@ -47,7 +47,7 @@
 
 @media (hover: hover) {
   .card__text { transition: opacity 0.25s; }
-  .work__grid:has(.card__frame:hover) .card:not(:has(.card__frame:hover)) .card__text { opacity: 0.45; }
+  @media (hover: hover) { .work__grid:has(.card__frame:hover) .card:not(:has(.card__frame:hover)) .card__text { opacity: 0.45; } }
 }
 @media (max-width: 1000px) {
   .card--quarter { grid-column: span 6; }

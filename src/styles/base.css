@@ -81,8 +81,14 @@ h3 { font-weight: 560; letter-spacing: -0.015em; line-height: 1.15; }
   white-space: nowrap;
   transition: background-color 0.15s, color 0.15s, transform 0.15s;
 }
-.button:hover { background: var(--play); }
+@media (hover: hover) { .button:hover { background: var(--play); } }
 .button:active { transform: translateY(1px); }
+
+/* A finger gets a short flash instead of a hover colour that would stay. */
+@media (hover: none) {
+  button:active:not(.button, .intro__press, .archive__screen), a:active:not(.button) { color: var(--play); }
+  .button:active { background: var(--play); }
+}
 
 /* Fine film grain. Fixed and inert, so scrolling never repaints it. */
 .grain {

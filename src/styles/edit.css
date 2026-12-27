@@ -35,15 +35,22 @@
 .edit__switch i::before { content: ""; position: absolute; left: 2px; top: 2px; width: 7px; height: 7px; background: currentColor; transition: transform 0.25s var(--out); }
 .edit__switch[aria-pressed=true] { color: var(--text); }
 .edit__switch[aria-pressed=true] i::before { transform: translateX(12px); background: var(--play); }
-.edit__switch:hover { color: var(--play); }
+@media (hover: hover) { .edit__switch:hover { color: var(--play); } }
 .edit__switch:active i { transform: scale(0.92); }
 .edit__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 26px; margin-top: 12px; }
 .edit__link { padding-block: 10px; font-weight: 560; }
 .edit__link span { background: linear-gradient(var(--play), var(--play)) left 100% / 100% 2px no-repeat; padding-bottom: 5px; transition: background-size 0.25s var(--snap); }
-.edit__link:hover span { background-size: 0 2px; background-position-x: right; }
+@media (hover: hover) { .edit__link:hover span { background-size: 0 2px; background-position-x: right; } }
 
 @media (max-width: 1000px) {
   .edit { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .edit__stage { padding-block: 34px; perspective: 1200px; }
 }
 @media (min-width: 801px) and (max-width: 1120px) { .edit__switches, .edit__switches + .edit__switches { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; } .edit__switch { gap: 9px; } }
+@media (max-width: 359px) {
+  .edit__switches { column-gap: 12px; }
+  .edit__switches + .edit__switches { grid-template-columns: repeat(3, auto); column-gap: 10px; }
+  .edit__switch { gap: 8px; font-size: 15px; letter-spacing: -0.01em; }
+  .edit__switch i { width: 22px; }
+  .edit__switch[aria-pressed=true] i::before { transform: translateX(8px); }
+}

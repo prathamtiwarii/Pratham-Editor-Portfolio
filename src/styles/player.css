@@ -6,7 +6,7 @@
 .player__bar button { display: grid; place-content: center; width: 44px; height: 44px; flex: none; transition: color 0.15s; }
 .player__bar button:first-child { margin-left: -11px; }
 .player__bar button:last-child { margin-right: -11px; }
-.player__bar button:hover { color: var(--play); }
+@media (hover: hover) { .player__bar button:hover { color: var(--play); } }
 .player__time { font-size: 15px; font-variant-numeric: tabular-nums; color: var(--mute); white-space: nowrap; padding-inline: 8px; }
 .player__time span { color: var(--text); }
 

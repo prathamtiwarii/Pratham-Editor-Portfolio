@@ -1,10 +1,10 @@
 import { ArrowLeft, CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { projects, site, videoOf } from "../content";
+import { heavier, projects, site, videoOf } from "../content";
 import { bus, setScene } from "../lib/bus";
 import { ScrollTrigger } from "../lib/motion";
 import { sound } from "../lib/sound";
-import { phoneFull, PlayerBar, toggle, toggleMute } from "./PlayerBar";
+import { phoneFull, PlayerBar, toggle, toggleMute, turnWide } from "./PlayerBar";
 import "../styles/player.css";
 import "../styles/archive.css";
 
@@ -81,7 +81,7 @@ export function Archive() {
     const el = bus.video;
     if (!el) return;
     if (document.fullscreenElement) return void document.exitFullscreen();
-    if (el.requestFullscreen) void el.requestFullscreen();
+    if (el.requestFullscreen) el.requestFullscreen().then(() => projects[bus.open]?.format === "wide" && turnWide(), () => {});
     else phoneFull(el);
   }, []);
 
@@ -90,7 +90,7 @@ export function Archive() {
     bus.label = label.current;
     video.current = bus.video;
     const el = bus.video;
-    const broken = () => el?.hasAttribute("src") && setFailed(true);
+    const broken = () => el?.hasAttribute("src") && !heavier(el) && setFailed(true);
     el?.addEventListener("error", broken);
     // The programme: when a clip is over, the next film rolls onto the main screen.
     bus.onEnded = () => {
@@ -115,6 +115,9 @@ export function Archive() {
       bus.lit = on;
       view.current?.classList.toggle("is-lit", on);
     };
+    // Asked of the page itself: while it is still being put together a trigger may answer too early.
+    const past = (self: ScrollTrigger) => self.start > 0 && self.scroll() >= self.start;
+    const leaving = (on: boolean) => view.current?.classList.toggle("is-leaving", on);
     const triggers = [
       ScrollTrigger.create({ trigger: el, start: "top top", end: "bottom bottom", onUpdate: follow, onRefresh: follow }),
       ScrollTrigger.create({
@@ -123,30 +126,38 @@ export function Archive() {
         onRefresh: (self) => self.isActive && setScene("work", true),
       }),
       ScrollTrigger.create({
-        trigger: el, start: "top 60%", end: "max",
-        onToggle: (self) => light(self.isActive),
-        onRefresh: (self) => light(self.isActive),
+        trigger: el, start: () => (isUpright() ? "top 99%" : "top 60%"), end: "max",
+        onToggle: (self) => light(past(self)),
+        onRefresh: (self) => light(past(self)),
       }),
       // The room stands still while the page slides over it, so the words wait until both are in line.
       ScrollTrigger.create({
         trigger: el, start: "top 14%", end: "max",
-        onToggle: (self) => view.current?.classList.toggle("is-here", self.isActive),
-        onRefresh: (self) => view.current?.classList.toggle("is-here", self.isActive),
+        onToggle: (self) => view.current?.classList.toggle("is-here", past(self)),
+        onRefresh: (self) => view.current?.classList.toggle("is-here", past(self)),
       }),
       ScrollTrigger.create({
         trigger: el, start: "top 40%", end: "bottom 72%",
         onToggle: (self) => { bus.front = self.isActive; },
         onRefresh: (self) => { bus.front = self.isActive; },
       }),
+      // The room stands still while the page moves on: the words go first, before they would slide over the film.
+      ScrollTrigger.create({ trigger: el, start: "bottom 97%", end: "max", onToggle: (self) => leaving(past(self)), onRefresh: (self) => leaving(past(self)) }),
       // Scrolling on is always allowed. It simply puts the film away.
-      ScrollTrigger.create({ trigger: el, start: "top 65%", end: "bottom 40%", onToggle: (self) => !self.isActive && close() }),
+      ScrollTrigger.create({ trigger: el, start: "top 65%", end: () => (isUpright() ? "bottom 74%" : "bottom 40%"), onToggle: (self) => !self.isActive && close() }),
     ];
-    return () => triggers.forEach((t) => t.kill());
+    const settle = requestAnimationFrame(() => ScrollTrigger.refresh());
+    return () => {
+      cancelAnimationFrame(settle);
+      triggers.forEach((t) => t.kill());
+    };
   }, [close]);
 
   const watching = open >= 0;
   useLayoutEffect(() => {
     document.documentElement.classList.toggle("is-watching", watching);
+    // Set by hand: React would write the whole class list and wipe out the marks the scrolling has left there.
+    view.current!.classList.toggle("is-open", watching);
     if (!watching) return;
     const measure = () => {
       const stage = document.querySelector<HTMLElement>(".stage");
@@ -237,7 +248,7 @@ export function Archive() {
   return (
     <section className="archive" id="work" ref={root}>
       <div
-        className={`archive__view ${watching ? "is-open" : ""}`} ref={view} data-stage="work"
+        className="archive__view" ref={view} data-stage="work"
         onPointerDown={down} onPointerMove={pull} onPointerUp={up} onPointerCancel={up}
       >
         <header className="archive__intro">

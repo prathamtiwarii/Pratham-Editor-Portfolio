@@ -6,14 +6,14 @@
 }
 .header.is-solid { background: var(--black); }
 .header.is-away:not(:focus-within) { transform: translateY(-100%); }
-.header__name { font-weight: 600; font-stretch: 112%; letter-spacing: -0.01em; }
+.header__name { font-weight: 600; font-stretch: 112%; letter-spacing: -0.01em; padding-block: 11px; }
 .header__nav { display: flex; gap: clamp(20px, 2.4vw, 40px); }
 .header__nav a {
   padding-block: 10px;
   background: linear-gradient(var(--play), var(--play)) left calc(100% - 6px) / 0 2px no-repeat;
   transition: background-size 0.25s var(--snap);
 }
-.header__nav a:hover, .header__nav a:focus-visible { background-size: 100% 2px; }
+@media (hover: hover) { .header__nav a:hover, .header__nav a:focus-visible { background-size: 100% 2px; } }
 .header__menu { display: none; padding: 10px; margin-right: -10px; }
 
 .menu {

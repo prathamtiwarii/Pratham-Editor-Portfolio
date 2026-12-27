@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { projectBySlug, site, type Project } from "../content";
+import { unpacker } from "../lib/alpha";
 import { gsap, prefersReduced, ScrollTrigger, useMotion } from "../lib/motion";
+import { likeFilm } from "../lib/sound";
 import "../styles/edit.css";
 
 const DIR = "media/edit/";
@@ -12,12 +14,12 @@ declare global {
   interface Window { EDIT_SOUND?: Record<(typeof SOUNDS)[number], string> }
 }
 
-/** Safari plays the file but drops its transparency, so it keeps the stills. */
-const canLayer = () => !/Apple/.test(navigator.vendor);
+/** Safari plays the file but drops its transparency, so it gets a packed one. ?packed shows that one anywhere. */
+const PACKED = /Apple/.test(navigator.vendor) || /[?&]packed\b/.test(location.search);
 
 type Desk = { ctx: AudioContext; gains: GainNode[]; buffers: AudioBuffer[]; running: AudioBufferSourceNode[] };
 
-async function openDesk(): Promise<Desk> {
+async function openDesk(ctx: AudioContext): Promise<Desk> {
   if (!window.EDIT_SOUND) {
     await new Promise<void>((done, fail) => {
       const tag = document.createElement("script");
@@ -27,7 +29,6 @@ async function openDesk(): Promise<Desk> {
       document.head.append(tag);
     });
   }
-  const ctx = new AudioContext();
   const buffers = await Promise.all(
     SOUNDS.map((s) => ctx.decodeAudioData(Uint8Array.from(atob(window.EDIT_SOUND![s]), (c) => c.charCodeAt(0)).buffer)),
   );
@@ -49,6 +50,7 @@ export function OpenEdit({ onOpen, covered }: { onOpen: (p: Project, el: HTMLEle
   const video = useRef<HTMLVideoElement>(null);
   const canvases = useRef<(HTMLCanvasElement | null)[]>([]);
   const desk = useRef<Desk>(null);
+  const speaker = useRef<AudioContext>(null);
   const follow = useRef<ScrollTrigger>(null);
   const [shown, setShown] = useState(() => layers.map(() => true));
   const [heard, setHeard] = useState(() => sounds.map(() => false));
@@ -57,7 +59,7 @@ export function OpenEdit({ onOpen, covered }: { onOpen: (p: Project, el: HTMLEle
   const [open, setOpen] = useState(true);
   const [focus, setFocus] = useState(-1);
   const loud = heard.some(Boolean);
-  const live = seen && !covered && (loud || !prefersReduced()) && canLayer();
+  const live = seen && !covered && (loud || !prefersReduced());
 
   useEffect(() => {
     const close = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "60% 0px" });
@@ -75,6 +77,7 @@ export function OpenEdit({ onOpen, covered }: { onOpen: (p: Project, el: HTMLEle
     const el = video.current;
     if (!el || !live) return;
     const pens = canvases.current.map((c) => c!.getContext("2d")!);
+    const whole = PACKED ? unpacker(1920, 720) : null;
     let last = 0;
     let call = 0;
     const byFrame = "requestVideoFrameCallback" in el;
@@ -86,18 +89,24 @@ export function OpenEdit({ onOpen, covered }: { onOpen: (p: Project, el: HTMLEle
       d.running = d.buffers.map((buffer, i) => {
         const source = d.ctx.createBufferSource();
         source.buffer = buffer;
+        // Heard on and on, even where the picture stands still.
+        source.loop = true;
         source.connect(d.gains[i]);
-        source.start(0, Math.min(offset, buffer.duration));
+        source.start(0, offset % buffer.duration);
         return source;
       });
     };
     function paint() {
-      if (el!.readyState >= 2) {
+      if (el!.readyState >= 2 && (whole || !PACKED)) {
+        const from = whole ? whole.draw(el!) : el!;
+        const cw = whole ? 640 : CELL.w, ch = whole ? 360 : CELL.h;
         pens.forEach((pen, i) => {
           pen.clearRect(0, 0, CELL.w, CELL.h);
-          pen.drawImage(el!, (i % 3) * CELL.w, Math.floor(i / 3) * CELL.h, CELL.w, CELL.h, 0, 0, CELL.w, CELL.h);
+          pen.drawImage(from, (i % 3) * cw, Math.floor(i / 3) * ch, cw, ch, 0, 0, CELL.w, CELL.h);
         });
         deck.current?.classList.add("is-live");
+      }
+      if (el!.readyState >= 2) {
         if (el!.currentTime < last) play(el!.currentTime);
         last = el!.currentTime;
       }
@@ -105,14 +114,18 @@ export function OpenEdit({ onOpen, covered }: { onOpen: (p: Project, el: HTMLEle
     }
     const start = () => play(el.currentTime);
     el.addEventListener("playing", start);
-    if (loud) desk.current?.ctx.resume();
+    if (loud) void desk.current?.ctx.resume().catch(() => {});
     el.play().catch(() => {});
     if (!el.paused && el.readyState > 2) start();
+    // A phone that saves power may hold the picture back. The sound does not wait for it.
+    const alone = window.setTimeout(() => desk.current?.running.length || start(), 500);
     next();
     return () => {
       el.removeEventListener("playing", start);
       if (byFrame) el.cancelVideoFrameCallback(call);
       else cancelAnimationFrame(call);
+      clearTimeout(alone);
+      whole?.end();
       el.pause();
       desk.current?.running.forEach((s) => s.stop());
       if (desk.current) desk.current.running = [];
@@ -125,12 +138,18 @@ export function OpenEdit({ onOpen, covered }: { onOpen: (p: Project, el: HTMLEle
     d?.gains.forEach((g, i) => g.gain.setTargetAtTime(heard[i] ? 1 : 0, d.ctx.currentTime, 0.03));
   }, [heard]);
 
-  useEffect(() => () => void desk.current?.ctx.close(), []);
+  useEffect(() => () => void speaker.current?.close().catch(() => {}), []);
 
   const hear = async (next: boolean[]) => {
+    if (next.some(Boolean)) {
+      // Inside the tap itself: later an iPhone would not let it speak.
+      likeFilm();
+      speaker.current ??= new AudioContext();
+      void speaker.current.resume().catch(() => {});
+    }
     if (next.some(Boolean) && !desk.current) {
       try {
-        desk.current = await openDesk();
+        desk.current = await openDesk(speaker.current!);
       } catch {
         return;
       }
@@ -188,7 +207,7 @@ export function OpenEdit({ onOpen, covered }: { onOpen: (p: Project, el: HTMLEle
             </div>
           ))}
         </div>
-        {near && canLayer() && <video ref={video} src={`${DIR}layers.webm`} muted loop playsInline preload="auto" tabIndex={-1} aria-hidden="true" />}
+        {near && <video ref={video} src={`${DIR}layers.${PACKED ? "mp4" : "webm"}`} muted loop playsInline preload="auto" tabIndex={-1} aria-hidden="true" />}
       </div>
       <div className="edit__desk">
         <h3>{title}</h3>

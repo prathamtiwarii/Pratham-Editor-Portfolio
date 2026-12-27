@@ -1,16 +1,17 @@
-import { Play } from "@phosphor-icons/react";
+import { CornersOut, Play } from "@phosphor-icons/react";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { site } from "../content";
 import { bus } from "../lib/bus";
 import { begin } from "../lib/sound";
-import { phoneFull, PlayerBar, toggle, toggleMute, touchFilm } from "./PlayerBar";
+import { phoneFull, PlayerBar, toggle, toggleMute, touchFilm, turnWide } from "./PlayerBar";
+import { ScrollHint } from "./ScrollHint";
 import "../styles/player.css";
 
 /**
  * The showreel in the 3D room. The picture belongs to the room and lies exactly
  * over its screen; here are the controls, and the film's own manners.
  */
-export function Reel({ here, bring }: { here: boolean; bring: () => void }) {
+export function Reel({ here, bring, next }: { here: boolean; bring: () => void; next: () => number }) {
   const video = useRef<HTMLVideoElement>(null);
   const [state, setState] = useState<"waiting" | "asking" | "started" | "failed">("waiting");
 
@@ -41,7 +42,7 @@ export function Reel({ here, bring }: { here: boolean; bring: () => void }) {
   const full = () => {
     const film = video.current!;
     if (document.fullscreenElement) return void document.exitFullscreen();
-    if (film.requestFullscreen) void film.requestFullscreen();
+    if (film.requestFullscreen) film.requestFullscreen().then(turnWide, () => {});
     else phoneFull(film);
   };
   const keys = (e: KeyboardEvent) => {
@@ -65,7 +66,10 @@ export function Reel({ here, bring }: { here: boolean; bring: () => void }) {
       {state === "failed" && <p className="showreel__message" role="alert">The showreel could not be loaded. The work below is ready to watch.</p>}
       {site.showreel.video && <div className={`showreel__bar ${here ? "is-here" : ""}`}>
         <PlayerBar film={video} full={false} onFull={full} spoken />
+        <button className="button showreel__full" onClick={full}><CornersOut size={20} weight="bold" />{site.showreel.full}</button>
       </div>}
+      <p className={`showreel__role ${here ? "is-here" : ""}`}>{site.hero.role}</p>
+      {here && <ScrollHint to={next} />}
     </section>
   );
 }

@@ -32,6 +32,9 @@ window.SITE = {
     // A lighter copy for phones. Optional: without it phones play the film above.
     videoPhone: "media/showreel/showreel-phone.mp4?v=5",
     poster: "media/showreel/showreel.webp?v=5",
+    // Under the film: the button on phones, and the small hint that there is more below.
+    full: "Watch full screen",
+    down: "Scroll down",
     emptyMessage: "The 2026 showreel is still in the edit. The work below is ready to watch.",
   },
 
@@ -68,6 +71,8 @@ window.SITE = {
      size: "full", "large", "half", "small" or "quarter" sets its place in the grid.
      focus (optional) is the point kept in view when the still is cropped square. */
   videoBase: "media/films/",
+  // Lighter copies for phones, made by "npm run phone". Without one a phone plays the film above.
+  phoneBase: "media/films/phone/",
   work: {
     title: "Selected work",
     text: "Podcasts, reels, ads and one very loud night.",

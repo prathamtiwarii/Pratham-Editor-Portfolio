@@ -5,6 +5,8 @@
 .archive__intro h2 { font-size: clamp(34px, 3.9vw, 76px); max-width: 5em; }
 .archive__intro p { max-width: 24ch; color: var(--mute); }
 .archive__view:not(.is-here) :is(.archive__intro, .archive__label) { opacity: 0; }
+.is-leaving :is(.archive__intro, .archive__label, .archive__desk) { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.16s, visibility 0s 0.16s; }
+.archive__desk { transition: opacity 0.25s; }
 .is-open .archive__intro { opacity: 0; transform: translateX(-3vw); transition-duration: 0.35s, 0.9s; }
 
 /* Invisible, but real: the scene lays each one exactly over its screen. */
@@ -31,7 +33,7 @@
 .archive__desk {
   position: absolute; z-index: 2; inset: auto 0 0; padding: 0 var(--pad) 18px;
   display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(280px, 1.2fr) auto auto; align-items: center; column-gap: clamp(20px, 2.4vw, 44px);
-  animation: desk-in 0.7s 0.5s var(--out) both;
+  animation: desk-in 0.7s 0.5s var(--out) backwards;
 }
 .archive__desk::before { content: ""; position: absolute; z-index: -1; inset: -50px 0 0; background: linear-gradient(transparent, rgb(3 3 4 / 0.86) 55%); pointer-events: none; }
 @keyframes desk-in { from { opacity: 0; transform: translateY(18px); } }
@@ -40,7 +42,7 @@
 .archive__about p { margin-top: 5px; max-width: 54ch; font-size: 15px; line-height: 1.4; color: var(--mute); }
 .archive__steps { display: flex; }
 .archive__steps button { width: 46px; height: 46px; display: grid; place-content: center; transition: color 0.15s; }
-.archive__steps button:hover, .archive__back:hover { color: var(--play); }
+@media (hover: hover) { .archive__steps button:hover, .archive__back:hover { color: var(--play); } }
 .archive__back { display: flex; align-items: center; gap: 10px; min-height: 46px; font-weight: 560; white-space: nowrap; transition: color 0.15s; }
 .archive__back:active, .archive__steps button:active { transform: translateY(1px); }
 
@@ -59,6 +61,7 @@
 .is-done i { display: none; }
 
 @media (max-aspect-ratio: 1/1) {
+  .archive__desk { animation-delay: 0.15s; }
   .archive { height: 140svh; }
   .archive__intro { top: 84px; right: var(--pad); gap: 8px; }
   .archive__intro h2 { font-size: clamp(36px, 10.6vw, 84px); max-width: none; }

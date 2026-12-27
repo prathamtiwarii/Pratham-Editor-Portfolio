@@ -33,11 +33,11 @@ The pixel hand, the visitor's one click, the typed words and the portal play onc
 - Computers and phones that can show 3D get it. Everyone else, and anyone who asks their device for less motion, gets the flat layout with the same films and words.
 - To see the flat version yourself, open the site online or on the preview server with `?flat` at the end of the address.
 - **Letters in the name:** `shots` under HERO sets which film sits in each letter.
-- **Open the edit:** its layers come from the eBay to Amazon project and live in `site/media/edit`. The words are under OPEN THE EDIT in `content.js`.
+- **Open the edit:** its layers come from the eBay to Amazon project and live in `site/media/edit`. `layers.webm` is for most browsers. `layers.mp4` is the same film packed for Safari, which cannot show a film with transparency; `?packed` at the end of the address shows that one anywhere. The words are under OPEN THE EDIT in `content.js`.
 - **Go back:** `backup-v2` holds the version before the film archive, `backup-v1` the very first one. Copy the contents over this folder. Films you have renamed since then need their new names in its `content.js`.
 
 ## Where the films are
-The site plays smaller 1080p copies in `site/media/films`. Your large originals stay in `Pratham Portfolio` and are never changed or sent online. If you replace a film there, make a new web copy with the same name (keep it under 100 MB, GitHub's limit for one file).
+The site plays smaller 1080p copies in `site/media/films`. Phones play lighter 720p copies in `site/media/films/phone`, named after the slug. Run `npm run phone` after adding a film, or `npm run phone <slug>` after replacing one. A film without a phone copy plays its 1080p one. Your large originals stay in `Pratham Portfolio` and are never changed or sent online. If you replace a film there, make a new web copy with the same name (keep it under 100 MB, GitHub's limit for one file).
 
 ## Online
 - **Live address:** https://prathamedits.vercel.app

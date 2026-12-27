@@ -14,6 +14,7 @@ const between = (v: number, from: number, to: number) => Math.min(Math.max((v - 
 
 /** Screens of scrolling: the film stands still, the camera flies back to the name, rests, and the lights go down. */
 const HOLD = 0.08, FLIGHT = 1.75, NAME = 0.42, DARK = 0.35;
+const isUpright = () => window.innerWidth < window.innerHeight;
 const ALL = HOLD + FLIGHT + NAME + DARK;
 
 /** The showreel first, then the flight back out of its screen to the name in solid letters. */
@@ -50,13 +51,16 @@ export function Opening({ staged, phase, onOpen }: { staged: boolean; phase: Pha
         video.play().catch(() => {});
       }
     };
+    let dark = 0, room = 0;
+    const dim = () => el.style.setProperty("--dark", (dark * (1 - room)).toFixed(3));
     const read = (self: ScrollTrigger) => {
       const at = self.progress * ALL;
       const flown = between(at, HOLD, HOLD + FLIGHT);
       bus.opening = 1 - flown;
       el.style.setProperty("--reel", (1 - between(flown, 0, 0.12)).toFixed(3));
       el.style.setProperty("--out", (1 - between(flown, 0.8, 0.98)).toFixed(3));
-      el.style.setProperty("--dark", between(at, ALL - DARK, ALL - 0.03).toFixed(3));
+      dark = between(at, ALL - DARK, ALL - 0.03);
+      dim();
       el.classList.toggle("is-away", flown > 0.1);
       el.classList.toggle("is-flying", flown < 0.75);
       film(flown < 0.2);
@@ -68,7 +72,17 @@ export function Opening({ staged, phase, onOpen }: { staged: boolean; phase: Pha
       }
     };
     const flight = ScrollTrigger.create({ trigger: el, start: "top top", end: "bottom bottom", onUpdate: read, onRefresh: read });
-    return () => flight.kill();
+    // On a phone the dark is short: the room behind it comes on while this section still slides away.
+    const enter = (self: ScrollTrigger) => {
+      room = isUpright() ? between(self.progress, 0.06, 0.5) : 0;
+      el.classList.toggle("is-past", self.progress > 0 && isUpright());
+      dim();
+    };
+    const arrival = ScrollTrigger.create({ trigger: el, start: "bottom bottom", end: "bottom top", onUpdate: enter, onRefresh: enter });
+    return () => {
+      flight.kill();
+      arrival.kill();
+    };
   }, []);
 
   const click = (e: MouseEvent) => {
@@ -82,7 +96,7 @@ export function Opening({ staged, phase, onOpen }: { staged: boolean; phase: Pha
 
   return (
     <div className="opening is-flying" id="top" ref={root} style={{ height: `${(ALL + 1) * 100}svh` }}>
-      {staged && <Reel here={phase === "here"} bring={() => window.scrollTo({ top: root.current!.offsetTop, behavior: "instant" })} />}
+      {staged && <Reel here={phase === "here"} bring={() => window.scrollTo({ top: root.current!.offsetTop, behavior: "instant" })} next={() => root.current!.offsetTop + (HOLD + FLIGHT + 0.06) * window.innerHeight} />}
       <section className="hero hero--deep">
         <h1 className="sr-only">{site.fullName}</h1>
         <div className="hero__stage" data-stage="name" data-cursor="scrub" onClick={click} />
