@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { site } from "../content";
 import { gsap, prefersReduced } from "../lib/motion";
 import { drawHand, HAND_SIZE, PixelLine, portal } from "../lib/pixels";
+import { Typewriter, type Sound } from "../lib/typewriter";
 import "../styles/intro.css";
 
 const { name, line, click, tap, skip } = site.intro;
@@ -45,6 +46,7 @@ export function Intro({ ready, onOpen, onDone }: Props) {
     const hand = find<HTMLCanvasElement>(".intro__hand");
     const still = prefersReduced();
     let stage: "typing" | "waiting" | "pressed" | "gone" = "typing";
+    const machine = still ? null : new Typewriter();
     let live = true;
     let byKey = false;
     let typing: gsap.core.Timeline | null = null;
@@ -71,11 +73,11 @@ export function Intro({ ready, onOpen, onDone }: Props) {
       const w = size * 0.48, h = size * 0.74;
       block(node.offsetLeft - l.width / 2 + shift + l.end + (l.count ? size * 0.12 : -w / 2 + 0), node.offsetTop + (node.offsetHeight - h) / 2, w, h);
     };
-    const type = (tl: gsap.core.Timeline, l: PixelLine, node: HTMLElement, gaps: (i: number) => number, at: number) => {
+    const type = (tl: gsap.core.Timeline, l: PixelLine, node: HTMLElement, gaps: (i: number) => number, at: number, hit: (i: number) => void) => {
       const state = { at: 0 };
       let t = at;
       for (let i = 0; i < l.length; i++) {
-        tl.fromTo(state, { at: i + 0.01 }, { at: i + 1, duration: Math.min(gaps(i), 0.12), ease: "none", immediateRender: false, onUpdate: () => { l.show(state.at); follow(l, node); } }, t);
+        tl.fromTo(state, { at: i + 0.01 }, { at: i + 1, duration: Math.min(gaps(i), 0.12), ease: "none", immediateRender: false, onStart: () => hit(i), onUpdate: () => { l.show(state.at); follow(l, node); } }, t);
         t += gaps(i);
       }
       return t;
@@ -105,16 +107,45 @@ export function Intro({ ready, onOpen, onDone }: Props) {
       block(w / 2 - px, h / 2 - px, px * 2, px * 2);
     };
 
+    /** Uneven typing can be heard. The cursor blinks until the room behind has finished loading, but never for long. */
+    const calm = (tl: gsap.core.Timeline) => {
+      const since = performance.now();
+      let last = since, quiet = since;
+      tl.pause();
+      const look = () => {
+        if (!live || stage !== "typing") return;
+        const now = performance.now();
+        if (now - last > 50 || !isReady.current) quiet = now;
+        last = now;
+        if (now - quiet > 320 || now - since > 2500) {
+          dot.style.opacity = "1";
+          return void tl.play();
+        }
+        dot.style.opacity = (now - since) % 1000 < 560 ? "1" : "0";
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    };
+
     const intro = () => {
+      // The first letter ever drawn is slow to draw. It is done here, before anything is shown, so the rhythm holds.
+      Object.values(lines).forEach((l) => [0.4, 1.4, 0].forEach((at) => l.show(at)));
       const tl = gsap.timeline({ onComplete: wait });
       typing = tl;
       follow(lines.name, title);
+      /** Each letter sounds from where it stands. */
+      const keys = (word: string, gain: number) => (i: number) => {
+        const kind: Sound = word[i] === " " ? "space" : "key";
+        machine?.play(kind, (i / (word.length - 1)) * 2 - 1, gain);
+      };
       // Nothing at all, then the cursor.
       tl.set(dot, { opacity: 1 }, 0.55).set(dot, { opacity: 0 }, 0.78).set(dot, { opacity: 1 }, 0.92);
-      let t = type(tl, lines.name, title, (i) => NAME[i % NAME.length], 0.95);
+      tl.add(() => calm(tl), 0.93);
+      let t = type(tl, lines.name, title, (i) => NAME[i % NAME.length], 0.95, keys(name, 1));
+      tl.add(() => machine?.play("return", 0, 0.8), t + 0.03);
       tl.set(dot, { opacity: 0 }, t + 0.16).set(dot, { opacity: 1 }, t + 0.32);
       tl.add(() => follow(lines.line, text), t + 0.46);
-      t = type(tl, lines.line, text, () => LINE, t + 0.52);
+      t = type(tl, lines.line, text, () => LINE, t + 0.52, keys(line, 0.75));
       tl.add(() => el.classList.add("can-skip"), 1.2);
       // The words step down and make room, the cursor shrinks to the pixel.
       const go = t + 0.3;
@@ -126,12 +157,19 @@ export function Intro({ ready, onOpen, onDone }: Props) {
       const grow = { part: 0 };
       tl.to(grow, { part: 1, duration: 0.38, ease: "none", onUpdate: () => drawHand(hand, grow.part) }, go + 0.3);
       const asked = { at: 0 };
-      tl.to(asked, { at: lines.ask.length, duration: 0.42, ease: "none", onUpdate: () => lines.ask.show(asked.at) }, go + 0.3);
+      let heard = -1;
+      tl.to(asked, { at: lines.ask.length, duration: 0.42, ease: "none", onUpdate: () => {
+        // These letters come faster than anyone types: every third one is heard.
+        if (Math.floor(asked.at / 3) > Math.floor(heard / 3)) machine?.play("key", 0, 0.4);
+        heard = asked.at;
+        lines.ask.show(asked.at);
+      } }, go + 0.3);
     };
 
     const finish = () => {
       if (stage === "gone") return;
       stage = "gone";
+      machine?.end();
       call.current.onDone(byKey);
     };
     const fade = (how: "portal" | "skip") => {
@@ -176,6 +214,7 @@ export function Intro({ ready, onOpen, onDone }: Props) {
       gsap.set(dot, { opacity: 1 });
       if (still) return fade("portal");
       el.classList.add("is-pressed");
+      machine?.play("press");
       lift(0);
       gsap.set(dot, { x: view.w / 2 - view.px * 2.5, y: view.h / 2 - view.px * 0.1, scaleX: (view.px * 5) / 10, scaleY: (view.px * 1.1) / 10 });
       // If the room is still loading, the finger simply stays down until it is there.
@@ -229,6 +268,7 @@ export function Intro({ ready, onOpen, onDone }: Props) {
 
     return () => {
       live = false;
+      machine?.end();
       typing?.kill();
       tapping?.kill();
       opening?.kill();

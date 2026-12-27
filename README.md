@@ -5,7 +5,7 @@
 **Change it:** open `site/content.js` in Notepad, edit, save, refresh the page. Every word, project and link is in that one file.
 
 ## The intro
-The typed words, the pixel hand and the portal play once per page load. The words are in `site/content.js`, under INTRO. A link to a section, such as `/#work`, goes straight there without the intro, and `?nointro` at the end of the address leaves it out while you work on the site.
+The typed words, the pixel hand and the portal play once per page load. The words are in `site/content.js`, under INTRO. The typewriter sound is made by `src/lib/typewriter.ts`. Browsers keep a page silent until its visitor has clicked, so many people hear it only from their click on. A link to a section, such as `/#work`, goes straight there without the intro, and `?nointro` at the end of the address leaves it out while you work on the site.
 
 ## Change the showreel
 1. Copy the new film over `site/media/showreel/showreel.mp4`. The one there is a smaller web copy of your 2026 reel.
