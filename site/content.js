@@ -28,10 +28,10 @@ window.SITE = {
      poster is the film's own first frame. The screen flies in with it, then the film plays on from there. */
   showreel: {
     label: "SHOWREEL / 2026",
-    video: "media/showreel/showreel.mp4",
+    video: "media/showreel/showreel.mp4?v=5",
     // A lighter copy for phones. Optional: without it phones play the film above.
-    videoPhone: "media/showreel/showreel-phone.mp4",
-    poster: "media/showreel/showreel.webp",
+    videoPhone: "media/showreel/showreel-phone.mp4?v=5",
+    poster: "media/showreel/showreel.webp?v=5",
     emptyMessage: "The 2026 showreel is still in the edit. The work below is ready to watch.",
   },
 

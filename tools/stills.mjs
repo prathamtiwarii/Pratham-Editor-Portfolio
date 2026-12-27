@@ -30,7 +30,7 @@ await Promise.all(site.projects.filter((p) => p.show).map(async (p) => {
   out[p.slug] = { poster: data(still), tint: [...tint] };
 }));
 if (site.showreel.poster) {
-  const poster = join(root, "site", site.showreel.poster);
+  const poster = join(root, "site", site.showreel.poster.split("?")[0]);
   out.showreel = { poster: data(await grab(["-i", poster, "-vf", "scale=1600:-2", ...webp(80)])), tint: [90, 80, 120] };
 }
 writeFileSync(join(root, "site/stills.js"), `window.STILLS=${JSON.stringify(out)};\n`);
