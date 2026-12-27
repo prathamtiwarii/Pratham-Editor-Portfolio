@@ -1,0 +1,291 @@
+import { ArrowLeft, CaretLeft, CaretRight } from "@phosphor-icons/react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { projects, site, videoOf } from "../content";
+import { bus, setScene } from "../lib/bus";
+import { ScrollTrigger } from "../lib/motion";
+import { phoneFull, PlayerBar, sound, toggle, toggleMute } from "./PlayerBar";
+import "../styles/player.css";
+import "../styles/archive.css";
+
+const last = projects.length - 1;
+const isUpright = () => window.innerWidth < window.innerHeight;
+
+/**
+ * The page's side of the screening room. The room itself is drawn behind it;
+ * here are the ten real buttons on the ten screens, the names and the player.
+ */
+export function Archive() {
+  const root = useRef<HTMLElement>(null);
+  const view = useRef<HTMLDivElement>(null);
+  const label = useRef<HTMLDivElement>(null);
+  const desk = useRef<HTMLDivElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const dwell = useRef(0);
+  const [index, setIndex] = useState(0);
+  const [open, setOpen] = useState(-1);
+  const [failed, setFailed] = useState(false);
+  const film = projects[index];
+  const playing = open >= 0 ? projects[open] : null;
+
+  /** Puts a film on the main screen, or in front on a phone. */
+  const show = useCallback((i: number) => {
+    window.clearTimeout(dwell.current);
+    bus.main = Math.min(Math.max(i, 0), last);
+    setIndex(bus.main);
+  }, []);
+
+  const stop = useCallback(() => {
+    const el = bus.video;
+    bus.reveal = false;
+    if (document.fullscreenElement === el) void document.exitFullscreen();
+    if (!el) return;
+    el.pause();
+    // Stops the download of a large original as soon as it is not needed.
+    el.removeAttribute("src");
+    el.load();
+  }, []);
+
+  const start = useCallback((i: number) => {
+    const el = bus.video;
+    if (!el) return;
+    bus.reveal = false;
+    bus.over = -1;
+    bus.open = i;
+    show(i);
+    setFailed(false);
+    setOpen(i);
+    el.src = videoOf(projects[i]);
+    el.muted = sound.muted;
+    // Asked for inside the click, so the browser allows sound when the screen has arrived.
+    el.play().catch(() => {});
+    el.pause();
+    // The room has to fill the window while a film is open.
+    const box = root.current!.getBoundingClientRect();
+    if (box.top > 1) window.scrollBy({ top: box.top });
+    else if (box.bottom < window.innerHeight - 1) window.scrollBy({ top: box.bottom - window.innerHeight });
+  }, [show]);
+
+  const close = useCallback(() => {
+    if (bus.open < 0) return;
+    const from = bus.open;
+    bus.open = -1;
+    setOpen(-1);
+    stop();
+    if (document.activeElement?.closest(".archive__desk")) bus.screens[from]?.focus({ preventScroll: true });
+  }, [stop]);
+
+  const step = useCallback((by: number) => start((bus.open + by + projects.length) % projects.length), [start]);
+
+  const full = useCallback(() => {
+    const el = bus.video;
+    if (!el) return;
+    if (document.fullscreenElement) return void document.exitFullscreen();
+    if (el.requestFullscreen) void el.requestFullscreen();
+    else phoneFull(el);
+  }, []);
+
+  useLayoutEffect(() => {
+    bus.view = view.current;
+    bus.label = label.current;
+    video.current = bus.video;
+    const el = bus.video;
+    const broken = () => el?.hasAttribute("src") && setFailed(true);
+    el?.addEventListener("error", broken);
+    // The programme: when a clip is over, the next film rolls onto the main screen.
+    bus.onEnded = () => {
+      if (bus.over >= 0 || isUpright()) return false;
+      show(bus.main === last ? 0 : bus.main + 1);
+      return true;
+    };
+    return () => {
+      el?.removeEventListener("error", broken);
+      bus.view = bus.label = null;
+      bus.onEnded = () => false;
+      bus.open = -1;
+      bus.over = -1;
+    };
+  }, [show]);
+
+  useEffect(() => {
+    const el = root.current!;
+    const follow = (self: ScrollTrigger) => { bus.work = self.progress; };
+    // Nothing can be chosen in a dark room: before the lights come on the screens do not answer.
+    const light = (on: boolean) => {
+      bus.lit = on;
+      view.current?.classList.toggle("is-lit", on);
+    };
+    const triggers = [
+      ScrollTrigger.create({ trigger: el, start: "top top", end: "bottom bottom", onUpdate: follow, onRefresh: follow }),
+      ScrollTrigger.create({
+        trigger: el, start: "top bottom", end: "bottom top",
+        onToggle: (self) => setScene("work", self.isActive),
+        onRefresh: (self) => self.isActive && setScene("work", true),
+      }),
+      ScrollTrigger.create({
+        trigger: el, start: "top 60%", end: "max",
+        onToggle: (self) => light(self.isActive),
+        onRefresh: (self) => light(self.isActive),
+      }),
+      // The room stands still while the page slides over it, so the words wait until both are in line.
+      ScrollTrigger.create({
+        trigger: el, start: "top 14%", end: "max",
+        onToggle: (self) => view.current?.classList.toggle("is-here", self.isActive),
+        onRefresh: (self) => view.current?.classList.toggle("is-here", self.isActive),
+      }),
+      ScrollTrigger.create({
+        trigger: el, start: "top 40%", end: "bottom 72%",
+        onToggle: (self) => { bus.front = self.isActive; },
+        onRefresh: (self) => { bus.front = self.isActive; },
+      }),
+      // Scrolling on is always allowed. It simply puts the film away.
+      ScrollTrigger.create({ trigger: el, start: "top 65%", end: "bottom 40%", onToggle: (self) => !self.isActive && close() }),
+    ];
+    return () => triggers.forEach((t) => t.kill());
+  }, [close]);
+
+  const watching = open >= 0;
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle("is-watching", watching);
+    if (!watching) return;
+    const measure = () => {
+      const stage = document.querySelector<HTMLElement>(".stage");
+      if (desk.current && stage) bus.desk = desk.current.offsetHeight + stage.offsetHeight - view.current!.offsetHeight + 20;
+    };
+    measure();
+    const size = new ResizeObserver(measure);
+    size.observe(desk.current!);
+    desk.current!.querySelector<HTMLElement>(".player__bar button")?.focus({ preventScroll: true });
+    const keys = (e: globalThis.KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
+      const target = e.target as HTMLElement;
+      const key = e.key.toLowerCase();
+      if ((key === " " && target.closest("button, a")) || (key.startsWith("arrow") && target.closest("input"))) return;
+      const act = ({
+        escape: close, arrowright: () => step(1), arrowleft: () => step(-1),
+        " ": () => toggle(bus.video!), k: () => toggle(bus.video!), m: () => toggleMute(bus.video!), f: full,
+      } as Record<string, () => void>)[key];
+      if (!act) return;
+      e.preventDefault();
+      act();
+    };
+    document.addEventListener("keydown", keys);
+    return () => {
+      size.disconnect();
+      document.removeEventListener("keydown", keys);
+      document.documentElement.classList.remove("is-watching");
+    };
+  }, [watching, close, step, full]);
+
+  const enter = (i: number, wait: number) => {
+    if (bus.open >= 0) return;
+    bus.over = i;
+    window.clearTimeout(dwell.current);
+    // Crossing the stage quickly does not make the main screen flicker through every film.
+    dwell.current = window.setTimeout(() => show(i), wait);
+  };
+  const leave = (i: number) => {
+    window.clearTimeout(dwell.current);
+    if (bus.over === i) bus.over = -1;
+  };
+  const press = (i: number) => {
+    if (swipe.current.moved) return;
+    if (bus.open === i) return toggle(bus.video!);
+    if (bus.open < 0 && isUpright() && i !== bus.main) return show(i);
+    start(i);
+  };
+  const walk = (e: KeyboardEvent, i: number) => {
+    const by = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!by || bus.open >= 0) return;
+    e.preventDefault();
+    bus.screens[Math.min(Math.max(i + by, 0), last)]?.focus({ preventScroll: true });
+  };
+
+  /* On a phone a finger pulls the camera along the stage. Up and down still scrolls the page. */
+  const swipe = useRef({ on: false, moved: false, x: 0, t: 0 });
+  const down = (e: PointerEvent) => {
+    swipe.current = { on: isUpright() && e.isPrimary && !(e.target as HTMLElement).closest(".archive__desk"), moved: false, x: e.clientX, t: e.timeStamp };
+  };
+  const pull = (e: PointerEvent) => {
+    const s = swipe.current;
+    if (!s.on || (e.pointerType === "mouse" && !e.buttons)) return;
+    const dx = e.clientX - s.x;
+    if (!s.moved && Math.abs(dx) < 8) return;
+    s.moved = true;
+    if (bus.open >= 0) return;
+    bus.dragging = true;
+    const end = (bus.main === 0 && dx > 0) || (bus.main === last && dx < 0);
+    bus.swipe = ((dx * (end ? 0.3 : 1)) / window.innerWidth) * 0.284;
+  };
+  const up = (e: PointerEvent) => {
+    const s = swipe.current;
+    if (!s.on) return;
+    s.on = false;
+    if (!s.moved) return;
+    bus.dragging = false;
+    bus.swipe = 0;
+    const dx = e.clientX - s.x;
+    const quick = Math.abs(dx) / Math.max(e.timeStamp - s.t, 1) > 0.35;
+    if (e.type === "pointerup" && Math.abs(dx) > (quick ? 24 : window.innerWidth * 0.22)) {
+      if (bus.open >= 0) step(dx < 0 ? 1 : -1);
+      else show(bus.main + (dx < 0 ? 1 : -1));
+    }
+    // The click that belongs to this finger is not a choice.
+    window.setTimeout(() => { s.moved = false; }, 60);
+  };
+
+  return (
+    <section className="archive" id="work" ref={root}>
+      <div
+        className={`archive__view ${watching ? "is-open" : ""}`} ref={view} data-stage="work"
+        onPointerDown={down} onPointerMove={pull} onPointerUp={up} onPointerCancel={up}
+      >
+        <header className="archive__intro">
+          <h2>{site.work.title}</h2>
+          <p>{site.work.text}</p>
+        </header>
+
+        <button
+          className="archive__main" ref={(el) => { bus.mainScreen = el; }} tabIndex={-1} aria-hidden="true" data-cursor="play"
+          disabled={watching} onClick={() => start(bus.main)}
+        />
+        <div className="archive__stage" role="group" aria-label="Films">
+          {projects.map((p, i) => (
+            <button
+              key={p.slug} ref={(el) => { bus.screens[i] = el; }} className={`archive__screen is-${p.format} ${i === open ? "is-front" : ""}`}
+              data-cursor={i === open ? "link" : "play"} aria-label={i === open ? `Play or pause ${p.title}` : `Watch ${p.title}`}
+              onPointerEnter={(e) => e.pointerType === "mouse" && !isUpright() && enter(i, 110)} onPointerLeave={() => leave(i)}
+              onFocus={(e) => e.currentTarget.matches(":focus-visible") && (isUpright() ? show(i) : enter(i, 0))} onBlur={() => leave(i)}
+              onKeyDown={(e) => walk(e, i)} onClick={() => press(i)}
+            />
+          ))}
+        </div>
+
+        <div className="archive__label" ref={label} aria-hidden={watching}>
+          <button className="archive__turn" onClick={() => show(index - 1)} disabled={index === 0} aria-label="Previous film"><CaretLeft size={26} weight="light" /></button>
+          <div className="archive__name" key={film.slug}>
+            <h3><span>{film.title}</span></h3>
+            <p><span>{film.category}, {film.duration}</span></p>
+          </div>
+          <button className="archive__turn" onClick={() => show(index + 1)} disabled={index === last} aria-label="Next film"><CaretRight size={26} weight="light" /></button>
+        </div>
+
+        {playing && (
+          <div className="archive__desk" ref={desk} role="group" aria-label={`Now watching ${playing.title}`}>
+            <div className="archive__about" key={playing.slug}>
+              <h3>{playing.title}</h3>
+              {failed
+                ? <p role="alert">This film could not be loaded. Check that the video file is still in its folder.</p>
+                : <p>{playing.description}</p>}
+            </div>
+            <PlayerBar film={video} full={false} duration={playing.duration} onFull={full} />
+            <div className="archive__steps">
+              <button onClick={() => step(-1)} aria-label="Previous film"><CaretLeft size={24} weight="light" /></button>
+              <button onClick={() => step(1)} aria-label="Next film"><CaretRight size={24} weight="light" /></button>
+            </div>
+            <button className="archive__back" onClick={close}><ArrowLeft size={20} weight="light" /><span>{site.work.back}</span></button>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

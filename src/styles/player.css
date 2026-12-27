@@ -1,0 +1,38 @@
+.player__bar { --at: 0; }
+.player__frame { position: relative; background: var(--void); overflow: hidden; }
+.player__frame video { width: 100%; height: 100%; object-fit: contain; cursor: pointer; }
+.player__error { position: absolute; inset: 0; display: grid; place-content: center; padding: 24px; text-align: center; background: rgb(0 0 0 / 0.8); }
+.player__bar { display: flex; align-items: center; gap: 8px; height: 64px; }
+.player__bar button { display: grid; place-content: center; width: 44px; height: 44px; flex: none; transition: color 0.15s; }
+.player__bar button:first-child { margin-left: -11px; }
+.player__bar button:last-child { margin-right: -11px; }
+.player__bar button:hover { color: var(--play); }
+.player__time { font-size: 15px; font-variant-numeric: tabular-nums; color: var(--mute); white-space: nowrap; padding-inline: 8px; }
+.player__time span { color: var(--text); }
+
+.player__track { position: relative; flex: 1; height: 44px; min-width: 60px; }
+.player__track::before, .player__track::after { content: ""; position: absolute; left: 0; right: 0; top: 21px; height: 2px; }
+.player__track::before { background: rgb(240 240 242 / 0.26); }
+.player__track::after { background: var(--text); transform-origin: left; transform: scaleX(var(--at)); }
+.player__track.is-loading::before { animation: load 1s ease-in-out infinite alternate; }
+@keyframes load { from { opacity: 1; } to { opacity: 0.35; } }
+.player__track input {
+  position: absolute; inset: 0; z-index: 1; width: calc(100% + 14px); height: 100%; margin: 0 -7px;
+  appearance: none; -webkit-appearance: none; background: none; cursor: pointer;
+}
+.player__track input::-webkit-slider-runnable-track { height: 44px; }
+.player__track input::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 14px; height: 30px; margin-top: 7px; border: 0; border-radius: 0; background: var(--play);
+  clip-path: polygon(0 0, 100% 0, 100% 34%, 57% 58%, 57% 100%, 43% 100%, 43% 58%, 0 34%);
+}
+.player__track input::-moz-range-track { background: none; }
+.player__track input::-moz-range-thumb {
+  width: 14px; height: 30px; border: 0; border-radius: 0; background: var(--play);
+  clip-path: polygon(0 0, 100% 0, 100% 34%, 57% 58%, 57% 100%, 43% 100%, 43% 58%, 0 34%);
+}
+
+.player:fullscreen { display: flex; flex-direction: column; background: var(--void); }
+.player:fullscreen .player__frame { flex: 1; width: 100% !important; height: auto; min-height: 0; aspect-ratio: auto; }
+.player:fullscreen .player__bar { padding-inline: var(--pad); width: 100%; }
+
+@media (max-width: 520px) { .player__bar { gap: 2px; } }

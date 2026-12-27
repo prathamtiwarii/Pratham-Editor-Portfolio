@@ -1,0 +1,38 @@
+/* The 3D picture is fixed behind the page. Sections without a background let it through. */
+.stage { position: fixed; inset: 0; height: 100lvh; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 0.9s; }
+.stage.is-ready { opacity: 1; }
+.stage__film { position: absolute; left: 0; top: 0; transform-origin: 0 0; opacity: 0; transition: opacity 0.18s; }
+.stage__film.is-on { opacity: 1; }
+.stage__film video { width: 100%; height: 100%; object-fit: cover; }
+.has-stage main { position: relative; z-index: 1; }
+.has-stage main > section:not(.archive, .contact) { background: var(--black); }
+/* The light behind the last section rises out of the page instead of being cut by its top edge. */
+.has-stage .contact { background: linear-gradient(var(--black), transparent min(38svh, 320px)); }
+
+.stand-in { position: fixed; z-index: 2; background: var(--char) center / cover; opacity: 0; pointer-events: none; }
+.stand-in.is-framed { opacity: 1; }
+
+.opening { display: grid; grid-template-columns: minmax(0, 1fr); height: 345svh; align-items: start; }
+.opening > * { grid-area: 1 / 1; position: sticky; top: 0; }
+
+.hero--deep { height: 100svh; max-height: none; }
+.hero--deep .hero__stage { align-items: flex-end; cursor: default; }
+/* Holds the place of the letters until the scene is drawn. */
+.hero__wait { opacity: 1; transition: opacity 0.2s; pointer-events: none; }
+.is-ready .hero__wait { opacity: 0; }
+.hero--deep .hero__foot { --out: 0; opacity: calc(1 - var(--out) * 1.4); transform: translateY(calc(var(--out) * -5vh)); }
+.is-flying .hero__foot { visibility: hidden; }
+.is-flying .hero__stage { pointer-events: none; }
+
+.hero__tag { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; font-size: 15px; font-weight: 500; white-space: nowrap; }
+.hero__tag span { position: absolute; left: 14px; top: 0; opacity: 0; transition: opacity 0.2s; }
+.hero__tag span.is-on { opacity: 1; }
+.hero__tag.is-flipped span { left: auto; right: 14px; }
+
+.opening .showreel { --in: 0; height: 100svh; padding: 0; background: var(--void); opacity: var(--in); pointer-events: none; }
+.opening .showreel.is-in { pointer-events: auto; }
+.opening .showreel__screen, .opening .showreel__screen:not(:has(.player)) { height: 100%; max-height: none; aspect-ratio: auto; outline: 0; border: 0; }
+.opening .showreel__screen:has(.player) { display: grid; align-content: center; }
+.opening .showreel__play svg { transform: scale(calc(0.7 + var(--in) * 0.3)); }
+.opening .showreel__play:hover svg { transform: scale(1.08); }
+.opening .showreel__foot { left: var(--pad); }

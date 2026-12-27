@@ -1,0 +1,37 @@
+/* The system cursor only goes away once ours is really on screen. */
+.has-cursor, .has-cursor *:not(:fullscreen, :fullscreen *) { cursor: none !important; }
+
+.cursor {
+  position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; background: none; color: var(--black); overflow: hidden; pointer-events: none;
+  opacity: 0; transition: opacity 0.2s;
+}
+.cursor:not(:popover-open) { display: none; }
+.cursor.is-on { opacity: 1; }
+.cursor::backdrop { display: none; }
+.cursor > div { position: absolute; left: 0; top: 0; will-change: transform; }
+
+.cursor__dot i { position: absolute; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--text); transition: transform 0.25s var(--out), background-color 0.2s; }
+.cursor__ring i {
+  position: absolute; width: 40px; height: 40px; margin: -20px; border-radius: 50%; border: 1.5px solid rgb(240 240 242 / 0.65);
+  transition: transform 0.4s var(--out), opacity 0.25s, border-color 0.2s;
+}
+.cursor__disc i { position: absolute; width: 88px; height: 88px; margin: -44px; border-radius: 50%; background: var(--play); transform: scale(0); transition: transform 0.42s var(--out); }
+.cursor__disc span {
+  position: absolute; translate: -50% -50%; display: flex; align-items: center; gap: 6px; white-space: nowrap;
+  font-size: 15px; font-weight: 600; opacity: 0; transition: opacity 0.15s;
+}
+
+.cursor[data-state=link] .cursor__ring i { transform: scale(0.62); border-color: var(--play); }
+.cursor[data-state=link] .cursor__dot i { background: var(--play); }
+.cursor[data-state=scrub] .cursor__ring i { transform: scale(1.35); opacity: 0.55; }
+
+.cursor[data-state=play] .cursor__disc i { transform: scale(1); }
+.cursor[data-state=play] .cursor__play { opacity: 1; transition-delay: 0.08s; }
+.cursor[data-state=play] .cursor__ring i, .cursor[data-state=drag] .cursor__ring i { transform: scale(2); opacity: 0; }
+.cursor[data-state=play] .cursor__dot i, .cursor[data-state=drag] .cursor__dot i { transform: scale(0); }
+
+.cursor[data-state=drag] .cursor__disc i { transform: scale(0.66); background: var(--text); }
+.cursor[data-state=drag] .cursor__drag { opacity: 1; transition-delay: 0.08s; }
+.cursor[data-state=drag].is-pressed .cursor__disc i { transform: scale(0.5); background: var(--play); }
+.cursor.is-pressed .cursor__ring i { transform: scale(0.5); }

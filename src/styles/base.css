@@ -1,0 +1,101 @@
+:root {
+  --black: #0a0a0b;
+  --void: #000;
+  --char: #161618;
+  --text: #f0f0f2;
+  --mute: #a0a0a8;
+  --edge: rgb(240 240 242 / 0.14);
+  /* The playhead. The only color the site owns, everything else comes from the films. */
+  --play: #ff3b2f;
+
+  --pad: clamp(20px, 3.4vw, 56px);
+  --gap: clamp(16px, 1.8vw, 28px);
+  --section: clamp(112px, 15vw, 240px);
+
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  --snap: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Layers: 1 inside a section, 10 header, 20 grain. Dialogs use the top layer. */
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+
+html {
+  background: var(--black);
+  color: var(--text);
+  color-scheme: dark;
+  scrollbar-color: #3a3a3f var(--black);
+  -webkit-text-size-adjust: 100%;
+}
+html.is-locked { overflow: hidden; }
+
+body {
+  font-family: "Mona Sans Variable", "Helvetica Neue", Arial, sans-serif;
+  font-size: clamp(16px, 0.35vw + 12.6px, 19px);
+  line-height: 1.5;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+img, video { display: block; max-width: 100%; }
+ul, ol { list-style: none; padding: 0; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+p { text-wrap: pretty; }
+main > section { scroll-margin-top: calc(var(--section) * -0.5); }
+main > .hero, main > .archive { scroll-margin-top: 0; }
+::selection { background: var(--play); color: var(--black); }
+
+:focus-visible { outline: 2px solid var(--play); outline-offset: 4px; }
+
+h2 {
+  font-stretch: 125%;
+  font-weight: 560;
+  font-size: clamp(38px, 7.2vw, 128px);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+h3 { font-weight: 560; letter-spacing: -0.015em; line-height: 1.15; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+.skip {
+  position: fixed; top: 0; left: var(--pad); z-index: 11; padding: 12px 18px;
+  background: var(--text); color: var(--black); transform: translateY(-110%);
+}
+.skip:focus { transform: none; }
+
+.button {
+  display: inline-block;
+  padding: 17px 28px;
+  background: var(--text);
+  color: var(--black);
+  font-weight: 560;
+  white-space: nowrap;
+  transition: background-color 0.15s, color 0.15s, transform 0.15s;
+}
+.button:hover { background: var(--play); }
+.button:active { transform: translateY(1px); }
+
+/* Fine film grain. Fixed and inert, so scrolling never repaints it. */
+.grain {
+  position: fixed; inset: 0; z-index: 20; pointer-events: none; opacity: 0.07;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -.4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Thumbnail to player and back. */
+::view-transition-group(frame) { animation-duration: 0.5s; animation-timing-function: var(--snap); }
+::view-transition-old(frame), ::view-transition-new(frame) { height: 100%; width: 100%; object-fit: cover; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.35s; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

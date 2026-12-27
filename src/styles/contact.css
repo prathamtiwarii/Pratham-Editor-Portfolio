@@ -1,0 +1,34 @@
+.contact { container-type: inline-size; min-height: 100svh; display: grid; grid-template-rows: 1fr auto auto; padding: var(--section) var(--pad) 0; overflow-x: clip; }
+.contact__title {
+  --at: 1; position: relative; align-self: end; justify-self: start; width: max-content;
+  text-transform: uppercase; font-size: 12.8cqi; font-weight: 640; line-height: 0.96; letter-spacing: -0.035em; text-wrap: nowrap;
+}
+.contact__title > span > span { display: block; }
+.contact__lit { position: absolute; inset: 0; display: none; }
+.contact__title i { display: none; }
+.is-scrubbed .contact__dim { color: rgb(240 240 242 / 0.22); }
+.is-scrubbed .contact__lit { display: block; clip-path: inset(-5% calc((1 - var(--at)) * 100%) -5% -2%); }
+.is-scrubbed .contact__title i { display: block; position: absolute; inset: -6% 0; transform: translateX(calc(var(--at) * 100%)); pointer-events: none; }
+.contact__title i::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 2px; background: var(--play); }
+
+.contact__body { display: grid; grid-template-columns: 1fr auto; gap: 14px var(--gap); align-items: end; margin-top: clamp(40px, 5vw, 80px); }
+.contact__body p { grid-column: 1 / -1; font-size: 1.12em; color: var(--mute); }
+.contact__email {
+  justify-self: start; font-size: clamp(24px, 3.3vw, 60px); font-weight: 520; font-stretch: 112%; letter-spacing: -0.03em; line-height: 1.2; overflow-wrap: anywhere;
+  background: linear-gradient(var(--play), var(--play)) left 100% / 100% 2px no-repeat; transition: background-size 0.3s var(--snap);
+}
+.contact__email:hover { background-size: 0 2px; background-position-x: right; }
+.contact__links { display: flex; flex-wrap: wrap; gap: 6px 28px; }
+.contact__links > li > * { display: block; padding-block: 8px; }
+.contact__links a { transition: color 0.15s; }
+.contact__links a:hover, .footer a:hover { color: var(--play); }
+
+.footer { display: flex; justify-content: space-between; margin-top: clamp(56px, 7vw, 112px); padding-block: 26px; font-size: 15px; color: var(--mute); }
+
+@media (max-width: 800px), (max-aspect-ratio: 1/1) {
+  .contact { min-height: 0; }
+}
+@media (max-width: 800px) {
+  .contact__title { font-stretch: 100%; font-size: 13.7cqi; }
+  .contact__body { grid-template-columns: 1fr; gap: 20px; }
+}

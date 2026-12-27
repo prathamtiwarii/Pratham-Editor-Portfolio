@@ -1,0 +1,36 @@
+.header {
+  position: fixed; inset: 0 0 auto; z-index: 10;
+  display: flex; justify-content: space-between; align-items: center;
+  height: 72px; padding-inline: var(--pad);
+  transition: transform 0.35s var(--snap), background-color 0.25s;
+}
+.header.is-solid { background: var(--black); }
+.header.is-away:not(:focus-within) { transform: translateY(-100%); }
+.header__name { font-weight: 600; font-stretch: 112%; letter-spacing: -0.01em; }
+.header__nav { display: flex; gap: clamp(20px, 2.4vw, 40px); }
+.header__nav a {
+  padding-block: 10px;
+  background: linear-gradient(var(--play), var(--play)) left calc(100% - 6px) / 0 2px no-repeat;
+  transition: background-size 0.25s var(--snap);
+}
+.header__nav a:hover, .header__nav a:focus-visible { background-size: 100% 2px; }
+.header__menu { display: none; padding: 10px; margin-right: -10px; }
+
+.menu {
+  width: 100%; max-width: none; height: 100dvh; max-height: none; border: 0;
+  padding: 0 var(--pad) 40px; background: var(--black); color: var(--text);
+}
+.menu[open] { display: flex; flex-direction: column; animation: menu-in 0.3s var(--out); }
+.menu::backdrop { background: var(--black); }
+.menu__close { align-self: flex-end; height: 72px; padding: 10px; margin-right: -10px; }
+.menu nav { margin-top: auto; display: grid; gap: 6px; }
+.menu nav a { font-stretch: 125%; font-weight: 560; font-size: clamp(36px, 11.5vw, 72px); line-height: 1.12; letter-spacing: -0.035em; }
+.menu nav a:active { color: var(--play); }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-16px); } }
+
+@media (max-width: 800px) {
+  .header { height: 64px; }
+  .header__nav { display: none; }
+  .header__menu { display: block; }
+  .menu__close { height: 64px; }
+}

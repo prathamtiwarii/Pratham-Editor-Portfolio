@@ -1,0 +1,33 @@
+.theatre {
+  width: 100%; max-width: none; height: 100dvh; max-height: none; border: 0; overflow: auto;
+  padding: 72px var(--pad) 28px; background: #050506; color: var(--text);
+}
+.theatre::backdrop { background: #050506; }
+.theatre[open] { display: grid; align-content: center; justify-content: center; animation: theatre-in 0.3s var(--out); }
+@keyframes theatre-in { from { opacity: 0; } }
+.theatre__close { position: fixed; top: 10px; right: calc(var(--pad) - 13px); width: 52px; height: 52px; display: grid; place-content: center; z-index: 1; transition: color 0.15s; }
+.theatre__close:hover, .theatre__step button:hover { color: var(--play); }
+
+.theatre h2 { font-size: clamp(24px, 2.4vw, 42px); font-stretch: 112%; letter-spacing: -0.02em; line-height: 1.1; }
+.theatre__text { display: flex; justify-content: space-between; gap: var(--gap); }
+.theatre__text p { color: var(--mute); max-width: 48ch; margin-top: 8px; }
+.theatre__step { display: flex; margin-right: -13px; }
+.theatre__step button { width: 52px; height: 52px; display: grid; place-content: center; transition: color 0.15s; }
+
+.theatre--wide { --w: min(100vw - 2 * var(--pad), (100dvh - 270px) * 16 / 9, 1760px); }
+.theatre--wide .player, .theatre--wide .theatre__text { width: var(--w); }
+.theatre--wide .theatre__frame { aspect-ratio: 16 / 9; }
+
+.theatre--tall[open] { grid-template-columns: auto minmax(0, 380px); column-gap: clamp(32px, 5vw, 96px); align-items: center; }
+.theatre--tall .player { --h: min(100dvh - 180px, 1100px); width: calc(var(--h) * 9 / 16); }
+.theatre--tall .theatre__frame { aspect-ratio: 9 / 16; }
+.theatre--tall .theatre__text { flex-direction: column; gap: 28px; }
+.theatre--tall .theatre__step { margin-left: -14px; }
+
+@media (max-width: 800px) {
+  .theatre--tall[open] { grid-template-columns: auto; justify-content: center; row-gap: 4px; }
+  .theatre--tall .player { --h: min(100dvh - 290px, 160vw); min-width: 260px; }
+  .theatre--tall .theatre__text { flex-direction: row; gap: 12px; width: 100%; }
+  .theatre__text p { font-size: 15px; }
+}
+@media (max-height: 560px) { .theatre { padding-top: 16px; } .theatre--wide { --w: min(100vw - 2 * var(--pad), (100dvh - 90px) * 16 / 9); } }

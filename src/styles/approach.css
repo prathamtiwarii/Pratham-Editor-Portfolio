@@ -1,0 +1,50 @@
+.approach { padding: var(--section) 0 0; overflow-x: clip; }
+.approach h2 { margin-inline: var(--pad); }
+.approach h2.is-cut { --cut: 0; position: relative; color: transparent; }
+.approach h2.is-cut::before, .approach h2.is-cut::after { content: attr(data-text) / ""; position: absolute; inset: 0; color: var(--text); }
+.approach h2.is-cut::before { clip-path: inset(-10% -10% 50% -10%); transform: translateX(calc(var(--cut) * -14%)); }
+.approach h2.is-cut::after { clip-path: inset(50% -10% -20% -10%); transform: translateX(calc(var(--cut) * 14%)); }
+
+/* The film whole, standing in a room made of its own light. */
+.feature { --tall: min(94svh, 980px); position: relative; margin-top: clamp(40px, 5vw, 84px); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: clamp(28px, 5vw, 100px); padding: 0 clamp(20px, 11vw, 210px) 0 var(--pad); }
+.feature__room { position: absolute; inset: 5% 0; overflow: hidden; background: var(--char); }
+.feature__soft { position: absolute; inset: -16% -4%; width: 108%; max-width: none; height: 132%; object-fit: cover; filter: blur(46px) brightness(0.42) saturate(1.1); }
+.feature__film { position: relative; z-index: 1; height: var(--tall); aspect-ratio: 9 / 16; background: var(--char); }
+.feature.is-wide .feature__film { height: auto; width: 56vw; aspect-ratio: 16 / 9; }
+.feature__film > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.feature__text { position: relative; z-index: 1; display: grid; justify-items: start; gap: clamp(16px, 1.6vw, 28px); }
+.feature__text h3 { font-size: clamp(40px, 6.3vw, 122px); font-stretch: 122%; letter-spacing: -0.04em; line-height: 1.16; margin-block: -0.08em; }
+.feature__text p { max-width: 36ch; font-size: 1.12em; color: rgb(240 240 242 / 0.82); }
+.feature__play { display: flex; align-items: center; gap: 18px; margin-top: 8px; font-weight: 560; }
+.feature__play i { display: grid; place-content: center; width: 68px; height: 68px; background: var(--text); color: var(--black); transition: background-color 0.2s, transform 0.5s var(--out); }
+.feature__play:hover i { background: var(--play); transform: scale(1.08); }
+.feature__play:active i { transform: scale(0.97); }
+
+.track {
+  --at: 1;
+  position: relative; display: grid; margin: clamp(56px, 6vw, 104px) var(--pad) 0; padding-top: 30px;
+  grid-template-columns: 1.05fr 0.95fr 1.2fr 0.9fr 1.1fr;
+}
+.track::before, .track::after { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 2px; background: var(--edge); }
+.track::after { background: var(--play); transform: scaleX(var(--at)); transform-origin: left; }
+.step { padding-right: clamp(16px, 1.6vw, 28px); }
+.step h3 { font-size: clamp(20px, 1.6vw, 30px); font-stretch: 112%; text-wrap: balance; }
+.step p { margin-top: 12px; color: var(--mute); max-width: 32ch; }
+.is-scrubbed .step { opacity: 0.38; transition: opacity 0.3s; }
+.is-scrubbed .step.is-lit { opacity: 1; }
+
+@media (max-width: 1000px) {
+  .track { grid-template-columns: 1fr; gap: 36px; padding: 0; }
+  .track::before, .track::after { width: 2px; height: 100%; }
+  .track::after { transform: scaleY(var(--at)); transform-origin: top; }
+  .step { padding: 0 0 0 28px; }
+  .step p { max-width: 46ch; }
+}
+@media (max-width: 800px) {
+  .feature { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; }
+  .feature__room { inset: 0; }
+  .feature__film { order: -1; height: auto; width: min(100%, 50svh); margin: 34px auto 0; }
+  .feature.is-wide .feature__film { width: 100%; }
+  .feature__text { padding: 34px var(--pad) 40px; }
+  .feature__text h3 { font-size: clamp(38px, 11.6vw, 84px); }
+}

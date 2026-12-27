@@ -1,0 +1,61 @@
+.hero {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: grid; grid-template: 1fr auto / minmax(0, 1fr);
+  height: 100svh; min-height: 560px; max-height: 1400px;
+}
+.hero__film { position: absolute; inset: 0; z-index: -1; background: var(--void); }
+.hero__film img, .hero__film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hero__film::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    linear-gradient(rgb(10 10 11 / 0.72), transparent 24%),
+    linear-gradient(transparent 32%, rgb(10 10 11 / 0.62) 66%, var(--black) 97%);
+}
+
+.hero__stage { container-type: inline-size; display: flex; align-items: flex-end; padding-inline: var(--pad); cursor: ew-resize; touch-action: pan-y; }
+.hero__name {
+  position: relative; width: 100%;
+  font-stretch: 125%; font-weight: 640; letter-spacing: -0.03em; line-height: 0.74;
+  font-size: calc(100cqi * var(--fit));
+  --fit: 0.1827;
+  /* Optical alignment: the P starts on the margin, not on its side bearing. */
+  margin-left: -0.055em;
+  user-select: none; -webkit-user-select: none; white-space: nowrap;
+}
+.hero__dim, .hero__lit { display: flex; width: max-content; }
+.hero__dim { color: rgb(240 240 242 / 0.3); overflow: hidden; padding-block: 0.04em; margin-block: -0.04em; }
+.hero__lit { position: absolute; left: 0; bottom: 0; }
+.hero__dim span, .hero__lit span { display: block; }
+
+.hero__head {
+  position: absolute; top: 72px; bottom: 0; left: -1px; width: 2px; z-index: 1;
+  background: var(--play); pointer-events: none; will-change: transform;
+}
+.hero__head::before {
+  content: ""; position: absolute; top: 0; left: 50%; width: 15px; height: 21px; margin-left: -7.5px;
+  background: var(--play); clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%);
+}
+.hero__shot { position: absolute; top: -3px; left: 20px; white-space: nowrap; font-size: 15px; font-weight: 500; transition: opacity 0.3s; }
+.hero__head.is-flipped .hero__shot { left: auto; right: 20px; }
+
+.hero__foot {
+  position: relative; z-index: 2; pointer-events: none;
+  display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; gap: var(--gap);
+  padding: clamp(28px, 3.4vw, 52px) var(--pad) clamp(40px, 4.4vw, 68px);
+}
+.hero__foot .button { pointer-events: auto; }
+.hero__role { text-transform: uppercase; font-weight: 560; font-stretch: 112%; line-height: 1.25; }
+.hero__intro { font-size: 1.12em; max-width: 27ch; line-height: 1.35; }
+
+/* Scroll hint: a short track with a playhead running down it, three times. */
+.hero__scroll { position: absolute; left: 50%; bottom: 0; width: 2px; height: 34px; background: var(--edge); overflow: hidden; }
+.hero__scroll::after { content: ""; position: absolute; inset: 0; background: var(--text); transform: translateY(-101%); animation: hint 1.8s var(--snap) 2s 3; }
+@keyframes hint { to { transform: translateY(101%); } }
+
+@media (max-width: 800px), (max-aspect-ratio: 1/1) {
+  .hero__name { font-stretch: 75%; font-weight: 700; --fit: 0.3235; letter-spacing: -0.02em; }
+  .hero__foot { grid-template-columns: 1fr; justify-items: start; gap: 14px; padding-top: 24px; padding-bottom: 56px; }
+  .hero__intro { max-width: 30ch; }
+  .hero__foot .button { margin-top: 8px; }
+  .hero__head { top: 66px; }
+}

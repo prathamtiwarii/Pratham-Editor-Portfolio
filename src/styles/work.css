@@ -1,0 +1,63 @@
+.work { padding: var(--section) var(--pad) 0; }
+.work__intro { display: grid; gap: clamp(18px, 2vw, 32px); margin-bottom: clamp(48px, 6vw, 96px); }
+.work__intro p { max-width: 46ch; font-size: 1.12em; color: var(--mute); }
+
+.work__hint--touch { display: none; }
+@media (hover: none) {
+  .work__hint { display: none; }
+  .work__hint--touch { display: inline; }
+}
+
+.work__grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); row-gap: clamp(64px, 8.5vw, 144px); }
+.card--full { grid-column: 1 / -1; }
+.card--large { grid-column: span 8; }
+.card--small { grid-column: span 4; }
+.card--half { grid-column: span 6; }
+.card--quarter { grid-column: span 3; }
+/* A wide frame beside a tall one sits low, then high, so rows never line up like a table. */
+.card--small + .card--large { align-self: end; }
+.card--half + .card--half { margin-top: clamp(0px, 9vw, 160px); }
+.card--quarter:nth-of-type(even) { margin-top: clamp(0px, 6vw, 104px); }
+
+.card__frame { --at: 0; position: relative; display: block; width: 100%; overflow: hidden; background: var(--char); }
+.card--wide .card__frame { aspect-ratio: 16 / 9; }
+.card--tall .card__frame { aspect-ratio: 9 / 16; }
+.card__media { position: absolute; inset: -2.6% 0; display: block; }
+.card__media img, .card__media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.card__media video { opacity: 0; }
+.card__frame.is-live .card__media video { opacity: 1; }
+.card__frame:focus-visible { outline-offset: 6px; }
+
+.card__head { position: absolute; inset: 0; opacity: 0; transform: translateX(calc(var(--at) * 100%)); pointer-events: none; }
+.card__head::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 2px; background: var(--play); }
+.card__frame.is-live .card__head { opacity: 1; }
+
+.card__play {
+  position: absolute; right: 0; bottom: 0; display: grid; place-content: center; width: 56px; height: 56px;
+  background: var(--black); color: var(--text); transition: background-color 0.15s, color 0.15s;
+}
+.card__play svg { width: 18px; height: 18px; }
+.card__frame:hover .card__play, .card__frame:focus-visible .card__play { background: var(--play); color: var(--black); }
+
+.card__text { padding-top: 18px; display: grid; gap: 6px; }
+.card h3 { font-size: clamp(21px, 1.75vw, 32px); font-stretch: 112%; }
+.card--full h3 { font-size: clamp(24px, 2.6vw, 46px); }
+.card__text p { max-width: 44ch; color: var(--mute); }
+.card__text .card__meta { display: flex; gap: 18px; margin-top: 4px; color: var(--text); font-size: 15px; }
+
+@media (hover: hover) {
+  .card__text { transition: opacity 0.25s; }
+  .work__grid:has(.card__frame:hover) .card:not(:has(.card__frame:hover)) .card__text { opacity: 0.45; }
+}
+@media (max-width: 1000px) {
+  .card--quarter { grid-column: span 6; }
+}
+@media (max-width: 800px) {
+  .card--large, .card--half, .card--small { grid-column: 1 / -1; }
+  .card--half + .card--half { margin-top: 0; }
+  .card--small { width: 78%; }
+  .card--large + .card--small { margin-left: auto; }
+  .card--wide .card__frame { width: calc(100% + 2 * var(--pad)); margin-inline: calc(var(--pad) * -1); }
+  .card__play { width: 48px; height: 48px; }
+  .card--quarter .card__text p:not(.card__meta) { font-size: 15px; }
+}
