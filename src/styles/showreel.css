@@ -1,9 +1,9 @@
-.showreel { padding: clamp(56px, 7vw, 112px) var(--pad) 0; }
-.showreel__screen { position: relative; background: var(--void); outline: 1px solid var(--edge); }
-.showreel__screen:not(:has(.player)) { aspect-ratio: 16 / 9; max-height: calc(100svh - 48px); width: 100%; }
-.showreel .player__frame { aspect-ratio: 16 / 9; width: 100%; max-height: calc(100svh - 112px); }
-.showreel .player__bar { padding-inline: 24px; }
-.showreel__poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.62; }
+/* Without the 3D room: the first section of the page, all of it in the window. */
+.showreel--flat { height: 100svh; min-height: 420px; padding: 72px var(--pad) 16px; display: grid; place-items: center; background: var(--void); perspective: 1300px; overflow: hidden; }
+.showreel__screen { position: relative; width: min(100%, (100svh - 72px - 16px - 64px) * 16 / 9); background: var(--void); }
+.showreel__screen:not(:has(.player)) { aspect-ratio: 16 / 9; outline: 1px solid var(--edge); margin-bottom: 64px; }
+.showreel .player__frame { aspect-ratio: 16 / 9; width: 100%; }
+.showreel__poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
 .showreel__play {
   position: absolute; inset: 0; width: 100%; display: grid; place-content: center;
@@ -15,18 +15,11 @@
 .showreel__play:active svg { transform: scale(0.97); }
 .showreel__play:focus-visible { outline-offset: -8px; }
 
-.showreel__foot { position: absolute; left: clamp(18px, 2.4vw, 40px); bottom: clamp(26px, 3vw, 48px); pointer-events: none; font-size: 15px; font-weight: 500; }
 .showreel__message {
   position: absolute; left: 0; right: 0; top: calc(50% + clamp(44px, 6vw, 96px)); padding-inline: 24px;
   text-align: center; color: var(--mute); pointer-events: none;
 }
-.showreel__line { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgb(240 240 242 / 0.2); pointer-events: none; }
-.showreel__line span { position: absolute; inset: 0; }
-.showreel__line i { position: absolute; left: 0; bottom: 0; width: 2px; height: clamp(18px, 2vw, 30px); background: var(--play); }
-/* On an upright screen the still stays whole, like the film will. */
-@media (max-aspect-ratio: 1/1) { .showreel__poster { object-fit: contain; } }
 @media (max-width: 800px) {
-  .showreel { padding-inline: 0; }
-  .showreel__message { top: auto; bottom: 14px; font-size: 13px; text-align: right; padding-left: 40%; line-height: 1.35; }
-  .showreel__screen { outline: 0; border-block: 1px solid var(--edge); }
+  .showreel--flat { padding-inline: 0; }
+  .showreel--flat .player__bar { padding-inline: 24px; }
 }

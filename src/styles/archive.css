@@ -86,3 +86,7 @@
   .archive__desk .player__bar { grid-column: 1 / -1; grid-row: 2; height: 48px; }
 }
 @media (max-height: 620px) and (min-aspect-ratio: 1/1) { .archive__intro { top: 66px; } .archive__about p { display: none; } .archive__desk { padding-bottom: 6px; } }
+
+/* Browsers prepare a soft round gradient the first time they draw one, which costs a tenth of a second.
+   This invisible speck makes that happen while the page loads, not while the room scrolls in. */
+body::after { content: ""; position: absolute; left: 0; top: 0; z-index: -1; width: 8px; height: 4px; pointer-events: none; background: radial-gradient(closest-side, rgb(3 3 4 / 0.78), transparent); }

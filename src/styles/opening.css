@@ -12,27 +12,42 @@
 .stand-in { position: fixed; z-index: 2; background: var(--char) center / cover; opacity: 0; pointer-events: none; }
 .stand-in.is-framed { opacity: 1; }
 
-.opening { display: grid; grid-template-columns: minmax(0, 1fr); height: 345svh; align-items: start; }
+/* The showreel comes first, then the name. Both stay in the window while the camera flies between them. */
+.opening { --reel: 1; --out: 1; --dark: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
 .opening > * { grid-area: 1 / 1; position: sticky; top: 0; }
 
-.hero--deep { height: 100svh; max-height: none; }
-.hero--deep .hero__stage { align-items: flex-end; cursor: default; }
-/* Holds the place of the letters until the scene is drawn. */
-.hero__wait { opacity: 1; transition: opacity 0.2s; pointer-events: none; }
-.is-ready .hero__wait { opacity: 0; }
-.hero--deep .hero__foot { --out: 0; opacity: calc(1 - var(--out) * 1.4); transform: translateY(calc(var(--out) * -5vh)); }
-.is-flying .hero__foot { visibility: hidden; }
-.is-flying .hero__stage { pointer-events: none; }
+.hero--deep { height: 100svh; min-height: 0; max-height: none; }
+.hero--deep .hero__stage { cursor: default; }
+.hero--deep .hero__foot { opacity: calc(1 - var(--out)); transform: translateY(calc(var(--out) * 5vh)); will-change: opacity, transform; }
+.is-flying .hero--deep { pointer-events: none; }
+.is-flying .hero--deep .hero__foot { visibility: hidden; }
+.opening__dark { position: absolute; inset: 0; z-index: 3; background: var(--void); opacity: var(--dark); pointer-events: none; will-change: opacity; }
 
 .hero__tag { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; font-size: 15px; font-weight: 500; white-space: nowrap; }
 .hero__tag span { position: absolute; left: 14px; top: 0; opacity: 0; transition: opacity 0.2s; }
 .hero__tag span.is-on { opacity: 1; }
 .hero__tag.is-flipped span { left: auto; right: 14px; }
 
-.opening .showreel { --in: 0; height: 100svh; padding: 0; background: var(--void); opacity: var(--in); pointer-events: none; }
-.opening .showreel.is-in { pointer-events: auto; }
-.opening .showreel__screen, .opening .showreel__screen:not(:has(.player)) { height: 100%; max-height: none; aspect-ratio: auto; outline: 0; border: 0; }
-.opening .showreel__screen:has(.player) { display: grid; align-content: center; }
-.opening .showreel__play svg { transform: scale(calc(0.7 + var(--in) * 0.3)); }
-.opening .showreel__play:hover svg { transform: scale(1.08); }
-.opening .showreel__foot { left: var(--pad); }
+/* The film lies exactly over its screen in the room, moved there by the scene. */
+.stage__reel { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; opacity: 0; }
+.stage__reel video { width: 100%; height: 100%; object-fit: contain; }
+
+.opening .showreel { height: 100svh; padding: 0; z-index: 1; }
+.opening.is-away .showreel { pointer-events: none; }
+.opening.is-away .showreel__play { outline: 0; }
+.opening .showreel__play { cursor: pointer; }
+.opening.is-away :is(.showreel__play svg, .showreel__message) { opacity: 0; }
+.opening .showreel__message { width: fit-content; max-width: calc(100% - 2 * var(--pad)); margin-inline: auto; padding: 14px 22px; background: var(--void); color: var(--text); top: calc(50% - 26px); bottom: auto; text-align: center; }
+.showreel__bar {
+  position: absolute; inset: auto 0 0; padding: 0 var(--pad) max(12px, env(safe-area-inset-bottom)); opacity: 0;
+  transform: translateY(calc((1 - var(--reel)) * 30px));
+}
+.showreel__bar.is-here { opacity: var(--reel); }
+.opening.is-away .showreel__bar { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .has-arrived .showreel__bar.is-here .player__bar { animation: bar-in 0.8s 0.1s var(--out-ease, cubic-bezier(0.16, 1, 0.3, 1)) both; }
+}
+@keyframes bar-in { from { opacity: 0; transform: translateY(20px); } }
+.player__bar .player__sound { display: flex; align-items: center; gap: 10px; width: auto; padding-inline: 8px; font-size: 15px; font-weight: 560; white-space: nowrap; }
+@media (max-width: 520px) { .player__bar .player__sound span { max-width: none; } .showreel__bar .player__time { display: none; } }
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) { .hero--deep .hero__foot { padding-block: 14px 20px; } .hero--deep .hero__foot .button { padding-block: 12px; } }

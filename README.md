@@ -4,10 +4,15 @@
 
 **Change it:** open `site/content.js` in Notepad, edit, save, refresh the page. Every word, project and link is in that one file.
 
+## The intro
+The typed words, the pixel hand and the portal play once per page load. The words are in `site/content.js`, under INTRO. A link to a section, such as `/#work`, goes straight there without the intro, and `?nointro` at the end of the address leaves it out while you work on the site.
+
 ## Change the showreel
 1. Copy the new film over `site/media/showreel/showreel.mp4`. The one there is a smaller web copy of your 2026 reel.
 2. Replace the still picture `site/media/showreel/showreel.webp`.
-3. For no showreel at all, set `video` and `poster` to `""` in `content.js`, under SHOWREEL.
+3. Phones play a lighter copy, `site/media/showreel/showreel-phone.mp4`. Replace that too, or remove the `videoPhone` line in `content.js`.
+4. Run `npm run stills`, so the 3D room shows the new still.
+5. For no showreel at all, set `video` and `poster` to `""` in `content.js`, under SHOWREEL.
 
 ## Projects
 - **Hide or show:** set `show` to `false` or `true`.

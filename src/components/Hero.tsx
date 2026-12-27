@@ -102,9 +102,11 @@ export function Hero() {
 
     const intro = gsap.context(() => {
       if (reduced) return;
-      gsap.from(".hero__dim span", { yPercent: 105, duration: 1.2, ease: EASE_OUT, stagger: 0.05 });
-      gsap.from(".hero__head", { opacity: 0, duration: 0.4, delay: 0.5, onStart: play });
-      gsap.from(".hero__foot > *", { y: 24, opacity: 0, duration: 1, ease: EASE_OUT, stagger: 0.08, delay: 0.5 });
+      // The showreel stands above this, so the name waits until it is really on the screen.
+      gsap.timeline({ scrollTrigger: { trigger: el, start: "top 55%", once: true } })
+        .from(".hero__dim span", { yPercent: 105, duration: 1.2, ease: EASE_OUT, stagger: 0.05 }, 0)
+        .from(".hero__head", { opacity: 0, duration: 0.4, onStart: play }, 0.5)
+        .from(".hero__foot > *", { y: 24, opacity: 0, duration: 1, ease: EASE_OUT, stagger: 0.08 }, 0.5);
       gsap.to(".hero__film", {
         yPercent: 14,
         ease: "none",
@@ -158,7 +160,7 @@ export function Hero() {
   const onLeave = () => scrub.current?.release();
 
   return (
-    <section className="hero" id="top" ref={root}>
+    <section className="hero" ref={root}>
       <div className="hero__film" aria-hidden="true">
         <picture>
           <source media="(prefers-reduced-motion: reduce) and (max-aspect-ratio: 1/1)" srcSet="media/hero/last-tall.webp" />

@@ -1,0 +1,257 @@
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { site } from "../content";
+import { gsap, prefersReduced } from "../lib/motion";
+import { drawHand, HAND_SIZE, PixelLine, portal } from "../lib/pixels";
+import "../styles/intro.css";
+
+const { name, line, click, tap, skip } = site.intro;
+/** Seconds between the letters. The name is struck, the second line runs. */
+const NAME = [0.13, 0.1, 0.09, 0.12, 0.09, 0.09, 0.08];
+const LINE = 0.055;
+
+type Props = {
+  /** The 3D room behind the black is drawn and can be shown. */
+  ready: boolean;
+  /** The circle starts to open: the page behind it begins its own arrival. */
+  onOpen(how: "portal" | "skip"): void;
+  /** Nothing of the intro is left on the screen. */
+  onDone(byKey: boolean): void;
+};
+
+const Letters = ({ text }: { text: string }) => (
+  <>
+    {[...text].map((c, i) => <i key={i}>{c === " " ? "\u00a0" : c}</i>)}
+    <canvas width={0} height={0} />
+  </>
+);
+
+/** Black, typed words, a pixel hand, one real click, and the hole it makes. */
+export function Intro({ ready, onOpen, onDone }: Props) {
+  const root = useRef<HTMLDivElement>(null);
+  const press = useRef<(byKey: boolean) => void>(() => {});
+  const leave = useRef<() => void>(() => {});
+  const isReady = useRef(ready);
+  isReady.current = ready;
+  const call = useRef({ onOpen, onDone });
+  call.current = { onOpen, onDone };
+  const [touch] = useState(() => window.matchMedia("(hover: none)").matches);
+  const words = touch ? tap : click;
+
+  useEffect(() => {
+    const el = root.current!;
+    const find = <T extends Element>(q: string) => el.querySelector<T>(q)!;
+    const title = find<HTMLElement>(".intro__name"), text = find<HTMLElement>(".intro__line"), ask = find<HTMLElement>(".intro__ask");
+    const dot = find<HTMLElement>(".intro__dot"), black = find<HTMLElement>(".intro__black"), edge = find<SVGPathElement>(".intro__rim path");
+    const hand = find<HTMLCanvasElement>(".intro__hand");
+    const still = prefersReduced();
+    let stage: "typing" | "waiting" | "pressed" | "gone" = "typing";
+    let live = true;
+    let byKey = false;
+    let typing: gsap.core.Timeline | null = null;
+    let tapping: gsap.core.Timeline | null = null;
+    let opening: gsap.core.Timeline | null = null;
+    let blink: gsap.core.Tween | null = null;
+
+    const view = { w: 0, h: 0, px: 6 };
+    const measure = () => {
+      view.w = el.clientWidth;
+      view.h = el.clientHeight;
+      view.px = Math.min(9, Math.max(5, Math.round(Math.min(view.w, view.h * 1.3) / 125)));
+      el.style.setProperty("--px", `${view.px}px`);
+    };
+    measure();
+
+    const lines = { name: new PixelLine(title, [0.13, 0.13, 0.07, 0.04]), line: new PixelLine(text, [0.16, 0.09]), ask: new PixelLine(ask, [0.16, 0.09]) };
+    /** The cursor is one red block. Later it is the pixel the hand presses, and then the hole. */
+    const block = (x: number, y: number, w: number, h: number) => gsap.set(dot, { x, y, scaleX: w / 10, scaleY: h / 10 });
+    const follow = (l: PixelLine, node: HTMLElement) => {
+      const size = parseFloat(getComputedStyle(node).fontSize);
+      const shift = (l.width - l.end - (l.count ? size * 0.62 : 0)) / 2;
+      node.style.transform = `translate3d(${shift.toFixed(1)}px,0,0)`;
+      const w = size * 0.48, h = size * 0.74;
+      block(node.offsetLeft - l.width / 2 + shift + l.end + (l.count ? size * 0.12 : -w / 2 + 0), node.offsetTop + (node.offsetHeight - h) / 2, w, h);
+    };
+    const type = (tl: gsap.core.Timeline, l: PixelLine, node: HTMLElement, gaps: (i: number) => number, at: number) => {
+      const state = { at: 0 };
+      let t = at;
+      for (let i = 0; i < l.length; i++) {
+        tl.fromTo(state, { at: i + 0.01 }, { at: i + 1, duration: Math.min(gaps(i), 0.12), ease: "none", immediateRender: false, onUpdate: () => { l.show(state.at); follow(l, node); } }, t);
+        t += gaps(i);
+      }
+      return t;
+    };
+
+    /* The hand taps in steps of whole pixels, just above the red one, and never touches it by itself. */
+    const REST = 3;
+    const lift = (cells: number) => { hand.style.setProperty("--lift", String(cells)); };
+    const wait = () => {
+      if (stage !== "typing") return;
+      stage = "waiting";
+      el.classList.add("is-waiting");
+      if (still) return;
+      const s = { up: REST };
+      tapping = gsap.timeline({ repeat: -1, repeatDelay: 0.85, delay: 0.5, onUpdate: () => lift(Math.round(s.up)) })
+        .to(s, { up: 1, duration: 0.13, ease: "none" })
+        .to(s, { up: REST, duration: 0.24, ease: "none" }, "+=0.09")
+        .to(s, { up: 1, duration: 0.13, ease: "none" }, "+=0.1")
+        .to(s, { up: REST, duration: 0.3, ease: "none" }, "+=0.09");
+      blink = gsap.to(dot, { opacity: 0.35, duration: 0.01, repeat: -1, repeatDelay: 0.55, yoyo: true });
+    };
+
+    /** The last scene of the waiting: the pixel in the exact centre, the hand above it, the name below. */
+    const settle = () => {
+      const { w, h, px } = view;
+      title.style.transform = text.style.transform = "";
+      block(w / 2 - px, h / 2 - px, px * 2, px * 2);
+    };
+
+    const intro = () => {
+      const tl = gsap.timeline({ onComplete: wait });
+      typing = tl;
+      follow(lines.name, title);
+      // Nothing at all, then the cursor.
+      tl.set(dot, { opacity: 1 }, 0.55).set(dot, { opacity: 0 }, 0.78).set(dot, { opacity: 1 }, 0.92);
+      let t = type(tl, lines.name, title, (i) => NAME[i % NAME.length], 0.95);
+      tl.set(dot, { opacity: 0 }, t + 0.16).set(dot, { opacity: 1 }, t + 0.32);
+      tl.add(() => follow(lines.line, text), t + 0.46);
+      t = type(tl, lines.line, text, () => LINE, t + 0.52);
+      tl.add(() => el.classList.add("can-skip"), 1.2);
+      // The words step down and make room, the cursor shrinks to the pixel.
+      const go = t + 0.3;
+      tl.add(() => {
+        el.classList.add("is-low");
+        title.style.transform = text.style.transform = "none";
+      }, go);
+      tl.to(dot, { x: () => view.w / 2 - view.px, y: () => view.h / 2 - view.px, scaleX: () => view.px / 5, scaleY: () => view.px / 5, duration: 0.42, ease: "power3.inOut" }, go);
+      const grow = { part: 0 };
+      tl.to(grow, { part: 1, duration: 0.38, ease: "none", onUpdate: () => drawHand(hand, grow.part) }, go + 0.3);
+      const asked = { at: 0 };
+      tl.to(asked, { at: lines.ask.length, duration: 0.42, ease: "none", onUpdate: () => lines.ask.show(asked.at) }, go + 0.3);
+    };
+
+    const finish = () => {
+      if (stage === "gone") return;
+      stage = "gone";
+      call.current.onDone(byKey);
+    };
+    const fade = (how: "portal" | "skip") => {
+      call.current.onOpen(how);
+      opening = gsap.timeline({ onComplete: finish }).to(el, { opacity: 0, duration: 0.45, ease: "power2.out" });
+    };
+
+    const open = () => {
+      if (!live) return;
+      const { w, h, px } = view;
+      const cx = w / 2, cy = h / 2, far = Math.hypot(w, h) / 2 + 20;
+      dot.style.visibility = "hidden";
+      el.classList.add("is-open");
+      call.current.onOpen("portal");
+      const s = { r: px, cell: px };
+      const draw = () => {
+        const { mask, rim } = portal(w, h, cx, cy, s.r, s.cell);
+        black.style.clipPath = mask;
+        edge.setAttribute("d", rim);
+        edge.style.strokeWidth = String(Math.max(2, px * 0.6 * (1 - s.r / far)));
+      };
+      draw();
+      opening = gsap.timeline({ onUpdate: draw, onComplete: finish })
+        // Out of the pixel at once, a breath, and then past the edges of the window.
+        .to(s, { r: Math.min(w, h) * 0.2, duration: 0.26, ease: "power3.out" }, 0)
+        .to(s, { r: far, duration: 0.86, ease: "power2.inOut" }, 0.2)
+        .to(s, { cell: 1, duration: 0.5, ease: "power1.in" }, 0.05)
+        .to(edge, { opacity: 0, duration: 0.3 }, 0.7);
+    };
+
+    press.current = (key) => {
+      if (stage === "typing") {
+        // Someone in a hurry sees the rest quickly, but the click is still theirs to make.
+        typing?.timeScale(7);
+        return;
+      }
+      if (stage !== "waiting") return;
+      stage = "pressed";
+      byKey = key;
+      tapping?.kill();
+      blink?.kill();
+      gsap.set(dot, { opacity: 1 });
+      if (still) return fade("portal");
+      el.classList.add("is-pressed");
+      lift(0);
+      gsap.set(dot, { x: view.w / 2 - view.px * 2.5, y: view.h / 2 - view.px * 0.1, scaleX: (view.px * 5) / 10, scaleY: (view.px * 1.1) / 10 });
+      // If the room is still loading, the finger simply stays down until it is there.
+      const since = performance.now();
+      const look = () => {
+        if (!live) return;
+        const held = performance.now() - since;
+        if (held > 280 && (isReady.current || held > 7000)) return open();
+        requestAnimationFrame(look);
+      };
+      look();
+    };
+    leave.current = () => {
+      if (stage === "pressed" || stage === "gone") return;
+      stage = "pressed";
+      typing?.kill();
+      tapping?.kill();
+      blink?.kill();
+      fade("skip");
+    };
+
+    const keys = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      if (e.key === "Escape") {
+        byKey = true;
+        leave.current();
+      } else if ((e.key === "Enter" || e.key === " ") && !(e.target as HTMLElement).closest?.(".intro__skip")) {
+        e.preventDefault();
+        press.current(true);
+      }
+    };
+    const resize = new ResizeObserver(() => {
+      if (stage === "pressed" || stage === "gone") return;
+      measure();
+      if (stage === "waiting") settle();
+    });
+    resize.observe(el);
+    document.addEventListener("keydown", keys);
+
+    // Letters are measured, so the real font has to be there. It is never waited for long.
+    Promise.race([Promise.all([document.fonts.load('800 40px "Mona Sans Variable"'), document.fonts.ready]), new Promise((r) => setTimeout(r, 1500))]).then(() => {
+      if (!live) return;
+      if (!still) return intro();
+      Object.values(lines).forEach((l) => l.show(l.length));
+      drawHand(hand, 1);
+      el.classList.add("is-low", "can-skip");
+      settle();
+      gsap.set(dot, { opacity: 1 });
+      wait();
+    });
+
+    return () => {
+      live = false;
+      typing?.kill();
+      tapping?.kill();
+      opening?.kill();
+      blink?.kill();
+      resize.disconnect();
+      document.removeEventListener("keydown", keys);
+    };
+  }, []);
+
+  return (
+    <div className="intro" ref={root} style={{ "--hand-w": HAND_SIZE.w, "--hand-h": HAND_SIZE.h, "--tip-x": HAND_SIZE.tipX } as CSSProperties}>
+      <div className="intro__black">
+        <div className="intro__words" aria-hidden="true">
+          <p className="intro__name"><Letters text={name} /></p>
+          <p className="intro__line"><Letters text={line} /></p>
+        </div>
+        <p className="intro__ask" aria-hidden="true"><Letters text={words} /></p>
+        <canvas className="intro__hand" width={HAND_SIZE.w} height={HAND_SIZE.h} aria-hidden="true" />
+        <span className="intro__dot" aria-hidden="true" />
+        <button className="intro__press" data-cursor="link" onClick={() => press.current(false)} aria-label={`${name}. ${line} ${words}`} />
+        <button className="intro__skip" onClick={() => leave.current()}>{skip}</button>
+      </div>
+      <svg className="intro__rim" aria-hidden="true"><path /></svg>
+    </div>
+  );
+}

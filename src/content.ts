@@ -15,7 +15,8 @@ export type Site = {
   name: string;
   fullName: string;
   contact: { headline: string[]; text: string; email: string; links: { label: string; url: string }[] };
-  showreel: { label: string; video: string; poster: string; emptyMessage: string };
+  showreel: { label: string; video: string; videoPhone?: string; poster: string; emptyMessage: string };
+  intro: { name: string; line: string; click: string; tap: string; skip: string };
   hero: { role: string; intro: string; cta: string; shots: string[] };
   videoBase: string;
   work: { title: string; text: string; hint: string; hintTouch: string; back: string };
@@ -44,6 +45,10 @@ export const projectBySlug = (slug: string) => site.projects.find((p) => p.slug 
 export const posterOf = (p: Project) => `media/posters/${p.slug}.webp`;
 export const previewOf = (p: Project) => `media/previews/${p.slug}.mp4`;
 export const videoOf = (p: Project) => encodeURI(site.videoBase + p.file);
+
+/** A phone gets its own lighter copy of the showreel. */
+export const reelSource = () =>
+  (window.matchMedia("(pointer: coarse), (max-width: 800px)").matches && site.showreel.videoPhone) || site.showreel.video;
 
 export const nav = [
   { label: "Work", href: "#work" },

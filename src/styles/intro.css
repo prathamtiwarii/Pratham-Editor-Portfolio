@@ -1,0 +1,62 @@
+/* Layer 30: above the header and the grain. It is taken out of the page when it is over. */
+.intro { position: fixed; inset: 0; z-index: 30; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; --px: 6px; }
+.intro__black { position: absolute; inset: 0; background: var(--void); }
+.is-intro, .is-intro body { background: var(--void); }
+html { scrollbar-gutter: stable; }
+
+.intro__words { position: absolute; inset: 0; transition: transform 0.55s cubic-bezier(0.7, 0, 0.2, 1), opacity 0.2s; }
+.intro__name, .intro__line, .intro__ask { position: absolute; left: 50%; width: max-content; margin: 0; white-space: nowrap; line-height: 1; font-stretch: 125%; }
+.intro__name > i, .intro__line > i, .intro__ask > i { display: inline-block; font-style: normal; opacity: 0; }
+.intro__name canvas, .intro__line canvas, .intro__ask canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+/* left: 50% and a margin of half the width, because the script owns the transform. */
+.intro__name, .intro__line, .intro__ask { translate: -50% 0; }
+.intro { --size: clamp(40px, min(10.4vw, 19svh), 190px); }
+.intro__name { font-size: var(--size); font-weight: 800; letter-spacing: -0.015em; top: calc(50% - var(--size) * 0.62); }
+.intro__line { font-size: clamp(14px, min(2.5vw, 4svh), 42px); font-weight: 600; color: #c6c6cd; top: calc(50% + var(--size) * 0.52); }
+
+/* The words move down and get smaller; the centre belongs to the pixel. */
+.is-low .intro__words { transform: translateY(min(27svh, 250px)) scale(0.66); }
+.is-low :is(.intro__name, .intro__line) { transition: transform 0.55s cubic-bezier(0.7, 0, 0.2, 1); }
+.intro__ask { font-size: clamp(16px, min(2vw, 3.6svh), 32px); font-weight: 700; top: calc(50% - var(--px) * 31 - 1em); }
+.intro__hand {
+  position: absolute; image-rendering: pixelated; --lift: 3; pointer-events: none;
+  left: calc(50% - var(--px) * var(--tip-x)); top: calc(50% - var(--px) * (var(--hand-h) + 1));
+  width: calc(var(--px) * var(--hand-w)); height: calc(var(--px) * var(--hand-h));
+  transform: translateY(calc(var(--lift) * var(--px) * -1));
+}
+.intro__dot { position: absolute; left: 0; top: 0; width: 10px; height: 10px; background: var(--play); transform-origin: 0 0; opacity: 0; pointer-events: none; }
+
+/* Pressed: everything on the screen gives way by one pixel, without easing. */
+.is-pressed .intro__words { transition: opacity 0.12s; transform: translateY(calc(min(27svh, 250px) + var(--px))) scale(0.66); opacity: 0.4; }
+.is-pressed .intro__ask { color: var(--play); margin-top: var(--px); }
+
+.intro__press { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-tap-highlight-color: transparent; }
+.intro__press:focus-visible { outline-offset: -10px; }
+.intro__skip {
+  position: absolute; right: var(--pad); bottom: max(22px, env(safe-area-inset-bottom)); min-height: 44px; padding-inline: 4px;
+  font-size: 15px; font-weight: 500; color: var(--mute); opacity: 0; visibility: hidden; transition: opacity 0.4s, color 0.15s;
+}
+.can-skip .intro__skip { opacity: 1; visibility: visible; }
+.is-pressed .intro__skip { visibility: hidden; opacity: 0; transition: none; }
+.intro__skip:hover { color: var(--text); }
+.is-open { pointer-events: none; }
+.intro__rim { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.intro__rim path { fill: none; stroke: var(--play); stroke-width: 0; }
+
+/* The header waits for the showreel, then comes in part by part. */
+.is-intro .header, .is-arriving .header { pointer-events: none; }
+.is-intro .header > *, .is-intro .header__nav a { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .has-arrived .header__name, .has-arrived .header__menu, .has-arrived .header__nav a { animation: arrive 0.7s var(--out) both; }
+  .has-arrived .header__nav a { animation-delay: calc(0.06s * var(--n, 1)); }
+}
+.header__nav a:nth-child(2) { --n: 2; } .header__nav a:nth-child(3) { --n: 3; } .header__nav a:nth-child(4) { --n: 4; } .header__nav a:nth-child(5) { --n: 5; }
+@keyframes arrive { from { opacity: 0; transform: translateY(-14px); } }
+
+@media (max-aspect-ratio: 1/1) {
+  .intro { --size: clamp(40px, 13.6vw, 150px); }
+  .intro__line { font-size: clamp(13px, 4.7vw, 42px); }
+  .intro__ask { font-size: clamp(16px, 5vw, 40px); }
+  .is-low .intro__words { transform: translateY(min(24svh, 210px)) scale(0.8); }
+  .is-pressed .intro__words { transform: translateY(calc(min(24svh, 210px) + var(--px))) scale(0.8); }
+}

@@ -14,6 +14,9 @@ site/index.html
 backup-v1/
 backup-v2/
 
+# Storyboards, kept on the computer only
+intro-plan/
+
 # Films still being converted
 *.part.mp4
 

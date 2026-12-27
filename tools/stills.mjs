@@ -29,5 +29,9 @@ await Promise.all(site.projects.filter((p) => p.show).map(async (p) => {
   const tint = await grab(["-i", poster, "-vf", "scale=1:1:flags=area", "-pix_fmt", "rgb24", "-frames:v", "1", "-f", "rawvideo", "-"]);
   out[p.slug] = { poster: data(still), tint: [...tint] };
 }));
+if (site.showreel.poster) {
+  const poster = join(root, "site", site.showreel.poster);
+  out.showreel = { poster: data(await grab(["-i", poster, "-vf", "scale=1600:-2", ...webp(80)])), tint: [90, 80, 120] };
+}
 writeFileSync(join(root, "site/stills.js"), `window.STILLS=${JSON.stringify(out)};\n`);
 console.log(`site/stills.js: ${Object.keys(out).length} pictures, ${(readFileSync(join(root, "site/stills.js")).length / 1e6).toFixed(2)} MB`);

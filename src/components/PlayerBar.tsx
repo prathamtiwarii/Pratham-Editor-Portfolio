@@ -6,7 +6,11 @@ import { clock } from "../lib/time";
 export const sound = { muted: false };
 
 /** Play, seek, sound and full screen for any video element. The same bar everywhere on the site. */
-export function PlayerBar({ film, full, duration, onFull }: { film: RefObject<HTMLVideoElement | null>; full: boolean; duration?: string; onFull: () => void }) {
+export function PlayerBar({ film, full, duration, onFull, spoken }: {
+  film: RefObject<HTMLVideoElement | null>; full: boolean; duration?: string; onFull: () => void;
+  /** Says in words that the sound is off, for a film that started by itself. */
+  spoken?: boolean;
+}) {
   const root = useRef<HTMLDivElement>(null);
   const range = useRef<HTMLInputElement>(null);
   const time = useRef<HTMLSpanElement>(null);
@@ -57,8 +61,9 @@ export function PlayerBar({ film, full, duration, onFull }: { film: RefObject<HT
         />
       </div>
       <span className="player__time"><span ref={time}>0:00</span> / {duration ?? clock(film.current?.duration ?? NaN)}</span>
-      <button onClick={() => toggleMute(film.current!)} aria-label={muted ? "Turn sound on" : "Mute"}>
+      <button className={spoken && muted ? "player__sound" : undefined} onClick={() => toggleMute(film.current!)} aria-label={muted ? "Turn sound on" : "Mute"}>
         {muted ? <SpeakerSlash size={22} weight="light" /> : <SpeakerHigh size={22} weight="light" />}
+        {spoken && muted && <span>Turn sound on</span>}
       </button>
       <button onClick={onFull} aria-label={full ? "Leave full screen" : "Full screen"}>
         {full ? <CornersIn size={22} weight="light" /> : <CornersOut size={22} weight="light" />}

@@ -9,7 +9,10 @@ export type Bus = {
   scene: SceneName;
   /** The film player is open, or the page covers the scene. */
   paused: boolean;
+  /** 1 is in front of the showreel, 0 in front of the name. */
   opening: number;
+  /** The showreel screen on its way from the back of the room: 0 far away, 1 in place. */
+  fly: number;
   work: number;
   /** Screen x of the playhead in the closing headline. */
   contactX: number;
@@ -21,6 +24,9 @@ export type Bus = {
   film: HTMLElement | null;
   feature: HTMLElement | null;
   video: HTMLVideoElement | null;
+  /** The showreel, laid exactly over its screen. */
+  reel: HTMLElement | null;
+  reelVideo: HTMLVideoElement | null;
   /** The part of the page that lies over the room. */
   view: HTMLElement | null;
   screens: (HTMLElement | null)[];
@@ -61,7 +67,8 @@ const nothing = () => {};
 export const bus: Bus = {
   scene: "opening",
   paused: false,
-  opening: 0,
+  opening: 1,
+  fly: 1,
   work: 0,
   contactX: 0,
   pointer: { x: 0, y: 0, inside: false },
@@ -70,6 +77,8 @@ export const bus: Bus = {
   film: null,
   feature: null,
   video: null,
+  reel: null,
+  reelVideo: null,
   view: null,
   screens: [],
   mainScreen: null,

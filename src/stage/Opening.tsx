@@ -3,9 +3,10 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { Project } from "../content";
 import type { Bus } from "../lib/bus";
-import { boxOf } from "./quad";
+import { boxOf, matrixOver } from "./quad";
 import { buildLetters, CAP, DEPTH } from "./letters";
 import { picturesOf } from "./pictures";
+import { buildReel } from "./reel";
 import { dust, letterFace, lightPool, lightSheet, NIGHT, RED } from "./shaders";
 
 const { damp, clamp, lerp } = THREE.MathUtils;
@@ -17,6 +18,7 @@ const SCREEN = { w: 8, h: 4.5, y: 2.75, z: -9 };
 const SWEEP = 6.4;
 
 const DARK = new THREE.Color("#4c4c54");
+const WALL = new THREE.Color("#5b6474");
 const CLAY = new THREE.Color("#e4e4e8");
 
 const eye = new THREE.Vector3();
@@ -25,26 +27,28 @@ const point = new THREE.Vector3();
 
 type Key = [at: number, eye: [number, number, number], aim: [number, number, number]];
 
-/** Camera path for the opening: the name, round its side, over the top, into the black screen. */
-function pathFor(aspect: number): Key[] {
-  const fill = Math.min(SCREEN.h / SPREAD, SCREEN.w / (SPREAD * aspect)) * 0.9;
-  const inside: Key = [1, [0, SCREEN.y, SCREEN.z + fill], [0, SCREEN.y, SCREEN.z - 4]];
-  if (aspect < 0.95) {
+/** Camera path for the opening, from the name (0) back to the place in front of the showreel (1). */
+function pathFor(aspect: number, height: number): Key[] {
+  const upright = aspect < 0.95;
+  // All of the film is in the picture, with the menu above it and the controls below.
+  const tall = SCREEN.h / (SPREAD * Math.max(0.5, (height - 72 - 92) / height));
+  const wide = SCREEN.w / (SPREAD * aspect * (upright ? 1 : 0.94));
+  const seat: Key = [1, [0, SCREEN.y, SCREEN.z + Math.max(tall, wide)], [0, SCREEN.y, SCREEN.z - 4]];
+  if (upright) {
     // Upright screens hold the name in two rows, high enough to leave room for the words below.
     const far = 7.3 / (SPREAD * aspect);
     return [
       [0, [-1.8, 2.3, far], [0, 1.6 - far * SPREAD * 0.07, 0]],
-      [0.4, [4.6, 3.2, far * 0.5], [0.3, 1.6, -0.6]],
-      [0.7, [0.8, 5.7, 4], [0, 2.6, SCREEN.z]],
-      inside,
+      [0.5, [5.4, 4.2, far * 0.8], [0.2, 2.2, -4]],
+      seat,
     ];
   }
   const back = 14.1 / (SPREAD * Math.min(aspect, 2.1));
   return [
     [0, [-0.9, 1.35, back], [0, 1.72, 0]],
     [0.36, [8.4, 2.15, 9.2], [0.9, 0.95, -0.6]],
-    [0.68, [2.2, 3.75, 3.6], [0, 2.5, SCREEN.z]],
-    inside,
+    [0.7, [2.2, 3.75, 3.6], [0, 2.5, SCREEN.z]],
+    seat,
   ];
 }
 
@@ -56,6 +60,7 @@ export function Opening({ bus, word, projects, light }: { bus: Bus; word: string
   const spill = useRef<THREE.PointLight>(null);
   const sheet = useRef<THREE.Mesh>(null);
   const pool = useRef<THREE.Mesh>(null);
+  const name = useRef<THREE.Group>(null);
 
   const set = useMemo(() => {
     const head = { value: -20 };
@@ -90,15 +95,14 @@ export function Opening({ bus, word, projects, light }: { bus: Bus; word: string
     wear.magFilter = THREE.LinearFilter;
     wear.minFilter = THREE.LinearMipmapLinearFilter;
     wear.generateMipmaps = true;
-    wear.repeat.set(22, 16);
+    wear.repeat.set(22, 32);
     wear.needsUpdate = true;
-    const frame = new THREE.EdgesGeometry(new THREE.PlaneGeometry(SCREEN.w, SCREEN.h));
     return {
-      head, letters, specks, wear, frame,
+      head, letters, specks, wear,
       sheet: lightSheet(),
       dust: dust(head),
       floorRed: lightPool(RED, 0.5, 4),
-      wall: lightPool(new THREE.Color("#5b6474"), 0.34, 3.2),
+      wall: lightPool(WALL, 0.34, 3.2),
       left: Math.min(...letters.map((l) => l.from)),
       right: Math.max(...letters.map((l) => l.to)),
     };
@@ -106,10 +110,13 @@ export function Opening({ bus, word, projects, light }: { bus: Bus; word: string
 
   useEffect(() => () => {
     set.letters.forEach((l) => [l.solid, l.face, l.clay, l.front, l.mirror].forEach((d) => d.dispose()));
-    [set.specks, set.wear, set.frame, set.sheet, set.dust, set.floorRed, set.wall].forEach((d) => d.dispose());
+    [set.specks, set.wear, set.sheet, set.dust, set.floorRed, set.wall].forEach((d) => d.dispose());
   }, [set]);
 
-  const now = useRef({ t: 0, path: 0, px: 0, py: 0, over: -1, shot: -2, moved: false, startX: NaN });
+  const reel = useMemo(() => buildReel(SCREEN.w, SCREEN.h, gl.capabilities.getMaxAnisotropy()), [gl]);
+  useEffect(() => () => reel.dispose(), [reel]);
+
+  const now = useRef({ t: 0, name: 0, path: NaN, px: 0, py: 0, over: -1, shot: -2, moved: false, startX: NaN });
 
   useFrame((_, step) => {
     const on = bus.scene === "opening";
@@ -122,10 +129,11 @@ export function Opening({ bus, word, projects, light }: { bus: Bus; word: string
     const aspect = size.width / size.height;
 
     // Camera. The scroll is eased here, so a wheel's hard steps never reach the picture.
-    s.path = damp(s.path, bus.opening, 5.5, dt);
+    s.path = Number.isNaN(s.path) ? bus.opening : damp(s.path, bus.opening, 5.5, dt);
+    if (s.path < 0.3) s.name += dt;
     s.px = damp(s.px, bus.pointer.inside ? bus.pointer.x : 0, 3, dt);
     s.py = damp(s.py, bus.pointer.inside ? bus.pointer.y : 0, 3, dt);
-    const keys = pathFor(aspect);
+    const keys = pathFor(aspect, size.height);
     let i = 0;
     while (i < keys.length - 2 && s.path > keys[i + 1][0]) i++;
     const [from, to] = [keys[i], keys[i + 1]];
@@ -134,10 +142,33 @@ export function Opening({ bus, word, projects, light }: { bus: Bus; word: string
     eye.fromArray(from[1]).lerp(point.fromArray(to[1]), k);
     aim.fromArray(from[2]).lerp(point.fromArray(to[2]), k);
     eye.x += s.px * 0.75 * free;
-    eye.y += s.py * 0.3 * free + (1 - Math.min(1, s.t / 2.4)) ** 3 * 0.5;
+    eye.y += s.py * 0.3 * free;
+    // While the screen flies in, the camera comes to meet it.
+    const left = (1 - Math.min(1, bus.fly * 1.05)) ** 2;
+    eye.z += left * 2.4;
+    eye.y -= left * 0.7;
     view.position.copy(eye);
     view.lookAt(aim);
     view.updateMatrixWorld();
+
+    // The letters are under the floor while the film has the room, and rise as the camera leaves it.
+    name.current!.position.y = -(upright ? 3.4 : 1.8) * smooth(upright ? 0.28 : 0.46, upright ? 0.86 : 0.84, s.path);
+
+    reel.update(bus, s.path, dt, SCREEN);
+    // In front of the film the wall only holds the film's own light. For the name it is the grey studio again.
+    const alone = smooth(0.35, 0.92, s.path);
+    set.wall.uniforms.uColor.value.copy(WALL).lerp(reel.tint, alone);
+    set.wall.uniforms.uPower.value = 0.34 * lerp(1, 0.42 * smooth(0.55, 1, bus.fly), alone);
+    if (bus.reel) {
+      const show = reel.shown;
+      if (show > 0.001) {
+        bus.reel.style.transform = matrixOver(1280, 720, reel.corners().map((p) => {
+          p.project(view);
+          return { x: ((p.x + 1) / 2) * size.width, y: ((1 - p.y) / 2) * size.height };
+        }));
+      }
+      bus.reel.style.opacity = show.toFixed(3);
+    }
 
     // Pointer, on the plane of the letters' faces.
     const span = set.right - set.left;
@@ -156,15 +187,15 @@ export function Opening({ bus, word, projects, light }: { bus: Bus; word: string
     }
 
     // Playhead: one pass over the name on its own, then it belongs to the pointer.
-    const run = clamp((s.t - 0.7) / SWEEP, 0, 1);
+    const run = clamp((s.name - 0.7) / SWEEP, 0, 1);
     const own = set.left - 0.7 + (span + 1.3) * (run < 1 ? run : 1);
     const wants = s.moved && !Number.isNaN(px) ? clamp(px, set.left - 0.6, set.right + 0.6) : run < 1 && !s.moved ? own : set.right + 0.6;
-    set.head.value = s.t < 0.1 ? set.left - 0.7 : damp(set.head.value, wants, run < 1 && !s.moved ? 30 : 9, dt);
+    set.head.value = s.name < 0.1 ? set.left - 0.7 : damp(set.head.value, wants, run < 1 && !s.moved ? 30 : 9, dt);
     const head = set.head.value;
     sheet.current!.position.x = head;
     red.current!.position.x = head;
     pool.current!.position.x = head;
-    const power = smooth(0.4, 1.1, s.t) * (0.75 + 0.25 * free) * (1 - smooth(0.7, 0.92, s.path));
+    const power = smooth(0.4, 1.1, s.name) * (0.75 + 0.25 * free) * (1 - smooth(0.3, 0.6, s.path));
     set.sheet.uniforms.uPower.value = power * 2.1;
     set.sheet.uniforms.uTime.value = set.dust.uniforms.uTime.value = s.t;
     set.dust.uniforms.uSize.value = gl.getPixelRatio() * (size.height / 900);
@@ -178,7 +209,7 @@ export function Opening({ bus, word, projects, light }: { bus: Bus; word: string
     const active = over >= 0 ? over : crossing;
     let glow = -1;
     set.letters.forEach((l, n) => {
-      if (head > l.from + (l.to - l.from) * 0.35 || (s.moved && s.t > 1.4)) l.lit = damp(l.lit, 1, 5, dt);
+      if (head > l.from + (l.to - l.from) * 0.35 || (s.moved && s.name > 1.4)) l.lit = damp(l.lit, 1, 5, dt);
       const on = over >= 0 ? n === over : under(l);
       l.show = damp(l.show, on ? 1 : 0, on ? 16 : 3.4, dt);
       l.clay.color.copy(DARK).lerp(CLAY, l.lit * (1 - l.show * 0.55));
@@ -233,16 +264,16 @@ export function Opening({ bus, word, projects, light }: { bus: Bus; word: string
       <pointLight ref={red} position={[0, 0.9, 1]} color={RED} distance={7} decay={2} />
       <pointLight ref={spill} distance={6} decay={2} />
 
-      {set.letters.map((l, i) => (
+      <group ref={name}>{set.letters.map((l, i) => (
         <group key={i}>
           <mesh geometry={l.solid} material={l.clay} position={[l.x, l.y, 0]} castShadow receiveShadow />
           <mesh geometry={l.face} material={l.front} position={[l.x, l.y, 0]} />
           <mesh geometry={l.face} material={l.mirror} position={[l.x, -l.y, 0]} scale-y={-1} renderOrder={2} />
         </group>
-      ))}
+      ))}</group>
 
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0, -2]} receiveShadow>
-        <planeGeometry args={[60, 44]} />
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0, -24]} receiveShadow>
+        <planeGeometry args={[60, 88]} />
         <meshStandardMaterial color="#131316" roughness={0.62} metalness={0.25} roughnessMap={set.wear} />
       </mesh>
       <mesh ref={pool} rotation-x={-Math.PI / 2} position={[0, 0.006, 0.6]} material={set.floorRed} renderOrder={1}>
@@ -253,19 +284,10 @@ export function Opening({ bus, word, projects, light }: { bus: Bus; word: string
       </mesh>
       <points geometry={set.specks} material={set.dust} renderOrder={4} />
 
-      {/* The showreel screen: black and empty, only its edge and the wall behind it catch light. */}
-      <group position={[0, SCREEN.y, SCREEN.z]}>
-        <mesh>
-          <planeGeometry args={[SCREEN.w, SCREEN.h]} />
-          <meshBasicMaterial color="#000" fog={false} toneMapped={false} />
-        </mesh>
-        <lineSegments geometry={set.frame} position-z={0.005}>
-          <lineBasicMaterial color="#6d7484" transparent opacity={0.5} fog={false} />
-        </lineSegments>
-        <mesh position={[0, 0.2, -3]} material={set.wall}>
-          <planeGeometry args={[28, 15]} />
-        </mesh>
-      </group>
+      <mesh position={[0, SCREEN.y + 0.2, SCREEN.z - 3]} material={set.wall}>
+        <planeGeometry args={[28, 15]} />
+      </mesh>
+      <primitive object={reel.group} />
     </group>
   );
 }

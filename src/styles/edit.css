@@ -46,3 +46,4 @@
   .edit { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .edit__stage { padding-block: 34px; perspective: 1200px; }
 }
+@media (min-width: 801px) and (max-width: 1120px) { .edit__switches, .edit__switches + .edit__switches { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; } .edit__switch { gap: 9px; } }

@@ -1,35 +1,40 @@
 import { Play } from "@phosphor-icons/react";
-import { useEffect, useRef, useState } from "react";
-import { site } from "../content";
-import { gsap, prefersReduced, useMotion } from "../lib/motion";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { Phase } from "../App";
+import { reelSource, site } from "../content";
+import { gsap, prefersReduced } from "../lib/motion";
 import { Player } from "./Player";
 import "../styles/showreel.css";
 
-/** Black and waiting until content.js names a film, then a full player. */
-export function Showreel({ pinned = false, bring }: { pinned?: boolean; bring?: () => void }) {
-  const { label, video, poster, emptyMessage } = site.showreel;
+/** Data saver and reduced motion both mean: nothing starts by itself. */
+const mayStart = () => !prefersReduced() && !(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+
+/** The showreel without the 3D room: the page itself carries the screen in, in CSS perspective. */
+export function Showreel({ phase }: { phase: Phase }) {
+  const { label, poster, emptyMessage } = site.showreel;
+  const video = reelSource();
   const root = useRef<HTMLElement>(null);
-  const head = useRef<HTMLSpanElement>(null);
-  const [started, setStarted] = useState(false);
+  const [started, setStarted] = useState<"" | "alone" | "pressed">("");
   const [message, setMessage] = useState("");
+  const first = useRef(phase);
 
-  useMotion(root, () => {
-    if (pinned) return;
-    // The screen grows to full width, like the lights going down.
-    gsap.from(".showreel__screen", {
-      scale: 0.84,
-      ease: "none",
-      scrollTrigger: { trigger: root.current, start: "top bottom", end: "top 12%", scrub: true },
-    });
-  });
-
-  // The play button is replaced by the player: bring all of it into view and keep the focus there.
-  useEffect(() => {
-    if (!started) return;
+  useLayoutEffect(() => {
+    if (phase !== "flying") return;
     const screen = root.current!.querySelector(".showreel__screen")!;
-    if (!pinned) screen.scrollIntoView({ block: "center" });
-    screen.querySelector<HTMLElement>(".player__bar button")?.focus({ preventScroll: true });
-  }, [started, pinned]);
+    const tween = gsap.timeline()
+      .fromTo(screen, { z: -9000, rotationY: -46, rotationX: 9, rotationZ: -5 }, { z: 90, rotationY: 3, rotationX: 0, rotationZ: 0, duration: 1.2, ease: "power2.out" }, 0.08)
+      .to(screen, { z: 0, rotationY: 0, duration: 0.42, ease: "power2.inOut", clearProps: "transform" }, 1.26);
+    return () => void tween.progress(1).kill();
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase === "here" && first.current !== "here" && video && mayStart()) setStarted((s) => s || "alone");
+  }, [phase, video]);
+
+  // The play button is replaced by the player: keep the focus there.
+  useEffect(() => {
+    if (started === "pressed") root.current!.querySelector<HTMLElement>(".player__bar button")?.focus({ preventScroll: true });
+  }, [started]);
 
   // Whoever scrolls on is done watching: nothing keeps playing out of sight.
   useEffect(() => {
@@ -40,33 +45,18 @@ export function Showreel({ pinned = false, bring }: { pinned?: boolean; bring?: 
     return () => seen.disconnect();
   }, [started]);
 
-  const press = () => {
-    if (video) return setStarted(true);
-    setMessage(emptyMessage);
-    if (prefersReduced()) return;
-    gsap.fromTo(
-      head.current,
-      { xPercent: 0 },
-      { keyframes: [{ xPercent: 7, duration: 0.5, ease: "power1.in" }, { xPercent: 0, duration: 0.6, ease: "power3.out" }], overwrite: true },
-    );
-  };
-
   return (
-    <section className="showreel" id="showreel" ref={root} aria-label="Showreel" onFocus={() => !root.current!.classList.contains("is-in") && bring?.()}>
+    <section className="showreel showreel--flat" id="showreel" ref={root} aria-label={label}>
       <div className="showreel__screen">
         {started ? (
-          <Player src={video} poster={poster} title={label} format="wide" />
+          <Player src={video} poster={poster} title={label} format="wide" quiet={started === "alone"} />
         ) : (
           <>
-            {poster && <img className="showreel__poster" src={poster} alt="" loading="lazy" decoding="async" />}
-            <button className="showreel__play" data-cursor="play" onClick={press} aria-label="Play the showreel">
-              <Play weight="fill" />
+            {poster && <img className="showreel__poster" src={poster} alt="" decoding="async" />}
+            <button className="showreel__play" data-cursor="play" onClick={() => (video ? setStarted("pressed") : setMessage(emptyMessage))} aria-label="Play the showreel">
+              {phase === "here" && <Play weight="fill" />}
             </button>
             <p className="showreel__message" role="status">{message}</p>
-            <div className="showreel__foot">
-              <span>{label}</span>
-            </div>
-            <div className="showreel__line" aria-hidden="true"><span ref={head}><i /></span></div>
           </>
         )}
       </div>

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type ComponentType } from "react";
-import { previewOf, projects, site, type Project } from "../content";
+import { previewOf, projects, reelSource, site, type Project } from "../content";
 import { bus } from "../lib/bus";
 
 /**
@@ -11,23 +11,27 @@ export function StageLayer({ Stage, open, ready }: { Stage: ComponentType<{ lett
   const video = useRef<HTMLVideoElement>(null);
   const feature = useRef<HTMLDivElement>(null);
   const reel = useRef<HTMLVideoElement>(null);
+  const show = useRef<HTMLDivElement>(null);
+  const showVideo = useRef<HTMLVideoElement>(null);
 
   // Before the page's own effects, which look for the video.
   useLayoutEffect(() => {
     bus.film = film.current;
     bus.feature = feature.current;
     bus.video = reel.current;
-    return () => { bus.film = bus.feature = bus.video = null; };
+    bus.reel = show.current;
+    bus.reelVideo = showVideo.current;
+    return () => { bus.film = bus.feature = bus.video = bus.reel = bus.reelVideo = null; };
   }, []);
 
   useEffect(() => {
     const el = video.current!;
     const big = reel.current!;
-    const show = () => film.current?.classList.add("is-on");
+    const seen = () => film.current?.classList.add("is-on");
     const again = () => {
       if (!bus.onEnded()) el.play().catch(() => {});
     };
-    el.addEventListener("playing", show);
+    el.addEventListener("playing", seen);
     el.addEventListener("ended", again);
     // Over a letter of the name the cursor offers to play it, next to it to scrub.
     bus.onOver = (over) => {
@@ -56,7 +60,7 @@ export function StageLayer({ Stage, open, ready }: { Stage: ComponentType<{ lett
       clearTimeout(done);
       feature.current!.classList.remove("is-on", "is-done");
     };
-    const native = () => { big.controls = document.fullscreenElement === big; };
+    const native = () => [big, showVideo.current!].forEach((v) => { v.controls = document.fullscreenElement === v; });
     bus.onArrive = () => {
       if (big.paused) big.play().catch(() => {});
       else reveal();
@@ -87,7 +91,7 @@ export function StageLayer({ Stage, open, ready }: { Stage: ComponentType<{ lett
     return () => {
       bus.onOver = bus.onSettled = bus.onArrive = () => {};
       clearTimeout(done);
-      el.removeEventListener("playing", show);
+      el.removeEventListener("playing", seen);
       el.removeEventListener("ended", again);
       big.removeEventListener("playing", reveal);
       big.removeEventListener("emptied", hide);
@@ -110,6 +114,7 @@ export function StageLayer({ Stage, open, ready }: { Stage: ComponentType<{ lett
   return (
     <div className={`stage ${ready ? "is-ready" : ""}`} aria-hidden="true">
       <Stage letters={site.name} shots={site.hero.shots} />
+      <div className="stage__reel" ref={show}><video ref={showVideo} src={reelSource() || undefined} muted playsInline preload={location.hash ? "none" : "auto"} tabIndex={-1} /></div>
       <div className="stage__film" ref={film}><video ref={video} muted playsInline preload="auto" tabIndex={-1} /></div>
       <div className="stage__feature" ref={feature}><video ref={reel} playsInline preload="auto" tabIndex={-1} /><i /></div>
     </div>

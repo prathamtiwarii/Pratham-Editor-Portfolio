@@ -29,8 +29,19 @@ window.SITE = {
   showreel: {
     label: "SHOWREEL / 2026",
     video: "media/showreel/showreel.mp4",
+    // A lighter copy for phones. Optional: without it phones play the film above.
+    videoPhone: "media/showreel/showreel-phone.mp4",
     poster: "media/showreel/showreel.webp",
     emptyMessage: "The 2026 showreel is still in the edit. The work below is ready to watch.",
+  },
+
+  /* ---------- INTRO: the words before the site opens ---------- */
+  intro: {
+    name: "PRATHAM",
+    line: "A DIFFERENT WAY TO SEE.",
+    click: "CLICK ONCE TO ENTER",
+    tap: "TAP ONCE TO ENTER",
+    skip: "Skip intro",
   },
 
   /* ---------- 3. HERO ---------- */
