@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type ComponentType } from "react";
-import { previewOf, projects, reelSource, site, type Project } from "../content";
+import { previewOf, projects, site, type Project } from "../content";
 import { bus } from "../lib/bus";
+import { PairFilm } from "./PairFilm";
 
 /**
  * The fixed picture behind the page: the 3D scene, a small silent clip for the
@@ -114,7 +115,7 @@ export function StageLayer({ Stage, open, ready }: { Stage: ComponentType<{ lett
   return (
     <div className={`stage ${ready ? "is-ready" : ""}`} aria-hidden="true">
       <Stage letters={site.name} shots={site.hero.shots} />
-      <div className="stage__reel" ref={show}><video ref={showVideo} src={reelSource() || undefined} muted playsInline preload={location.hash ? "none" : "auto"} tabIndex={-1} /></div>
+      <div className="stage__reel pair" ref={show}><PairFilm ref={showVideo} /></div>
       <div className="stage__film" ref={film}><video ref={video} muted playsInline preload="auto" tabIndex={-1} /></div>
       <div className="stage__feature" ref={feature}><video ref={reel} playsInline preload="auto" tabIndex={-1} /><i /></div>
     </div>

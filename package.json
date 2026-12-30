@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build && vite build -c vite.stage.config.ts",
     "preview": "vite preview",
     "stills": "node tools/stills.mjs",
-    "phone": "node tools/phone.mjs"
+    "phone": "node tools/phone.mjs",
+    "pair": "node tools/pair.mjs"
   },
   "dependencies": {
     "@fontsource-variable/mona-sans": "^6.0.0",

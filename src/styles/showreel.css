@@ -1,25 +1,74 @@
-/* Without the 3D room: the first section of the page, all of it in the window. */
-.showreel--flat { position: relative; height: 100svh; min-height: 420px; padding: 72px var(--pad) 16px; display: grid; place-items: center; background: var(--void); perspective: 1300px; overflow: hidden; }
-.showreel__screen { position: relative; width: min(100%, (100svh - 72px - 16px - 64px) * 16 / 9); background: var(--void); }
-.showreel__screen:not(:has(.player)) { aspect-ratio: 16 / 9; outline: 1px solid var(--edge); margin-bottom: 64px; }
-.showreel .player__frame { aspect-ratio: 16 / 9; width: 100%; }
-.showreel__poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-
-.showreel__play {
-  position: absolute; inset: 0; width: 100%; display: grid; place-content: center;
-  transition: color 0.15s;
+/*
+  The two hero films. src/lib/pair.ts measures where they stand and hands the
+  numbers over: --tall-*, --wide-* and --line-*, each with x, y, w and h.
+*/
+.pair { position: absolute; inset: 0; }
+/* One file holds both: the short film, a gap, the long film. The gap is never shown. */
+.pair__film {
+  position: absolute; max-width: none; left: var(--tall-x); top: var(--tall-y); height: var(--tall-h); width: calc(var(--tall-h) * 2658 / 1080);
+  clip-path: polygon(0 0, 22.8% 0, 22.8% 100%, 27.765% 100%, 27.765% 0, 100% 0, 100% 100%, 0 100%);
 }
-.showreel__play svg { width: clamp(44px, 6vw, 92px); height: auto; transition: transform 0.4s var(--out); }
+.pair__second { display: none; position: absolute; left: var(--tall-x); top: var(--tall-y); width: var(--tall-w); height: var(--tall-h); }
+/* On an upright phone the video shows the long film and the short one is painted under it. */
+.is-stacked .pair__film {
+  top: var(--wide-y); height: var(--wide-h); width: calc(var(--wide-h) * 2658 / 1080); left: calc(var(--wide-x) - var(--wide-h) * 738 / 1080);
+  clip-path: inset(0 0 0 27.765%);
+}
+.is-stacked .pair__second { display: block; }
+.pair__film:fullscreen { clip-path: none; }
+
+/* In the 3D version it stays in the window while the page scrolls: see .opening > *. */
+.showreel { height: 100svh; z-index: 1; }
+.flat .showreel { position: relative; }
+
+/* Without the 3D room: the same picture, with a line drawn by the page. */
+.flat { --reel: 1; position: relative; background: var(--void); perspective: 1300px; overflow: hidden; }
+.pair__line {
+  position: absolute; left: var(--line-x); top: var(--line-y); width: var(--line-w); height: var(--line-h);
+  background: var(--play); box-shadow: 0 0 6px var(--play), 0 0 26px rgb(255 59 47 / 0.75), 0 0 64px rgb(255 59 47 / 0.4);
+}
+
+.showreel__play { position: absolute; inset: 0; width: 100%; transition: color 0.15s; }
+.showreel__play svg {
+  position: absolute; left: calc(var(--wide-x) + var(--wide-w) / 2); top: calc(var(--wide-y) + var(--wide-h) / 2); translate: -50% -50%;
+  width: clamp(44px, 6vw, 92px); height: auto; transition: transform 0.4s var(--out);
+}
 @media (hover: hover) { .showreel__play:hover { color: var(--play); } }
 @media (hover: hover) { .showreel__play:hover svg { transform: scale(1.08); } }
 .showreel__play:active svg { transform: scale(0.97); }
 .showreel__play:focus-visible { outline-offset: -8px; }
 
 .showreel__message {
-  position: absolute; left: 0; right: 0; top: calc(50% + clamp(44px, 6vw, 96px)); padding-inline: 24px;
-  text-align: center; color: var(--mute); pointer-events: none;
+  position: absolute; left: calc(var(--wide-x) + var(--wide-w) / 2); top: calc(var(--wide-y) + var(--wide-h) / 2); translate: -50% -50%;
+  width: max-content; max-width: min(calc(100% - 2 * var(--pad)), 440px); padding: 14px 22px; background: var(--void); text-align: center; pointer-events: none;
 }
-@media (max-width: 800px) {
-  .showreel--flat { padding-inline: 0; }
-  .showreel--flat .player__bar { padding-inline: 24px; }
+
+/* The name of each film, centred under it. It leaves with the first bit of scrolling. */
+.showreel__name {
+  position: absolute; translate: -50% 0; pointer-events: none; white-space: nowrap;
+  font-size: clamp(16px, 1.55vw, 26px); font-weight: 600; font-stretch: 118%; line-height: 1.2; letter-spacing: -0.02em;
+  opacity: 0; transform: translateY(calc((1 - var(--reel, 1)) * 20px));
 }
+.showreel__name--tall { left: calc(var(--tall-x) + var(--tall-w) / 2); top: calc(var(--tall-y) + var(--tall-h) + 10px); }
+.showreel__name--wide { left: calc(var(--wide-x) + var(--wide-w) / 2); top: calc(var(--wide-y) + var(--wide-h) + 10px); }
+.showreel__name.is-here { opacity: var(--reel, 1); }
+.opening.is-away .showreel__name { visibility: hidden; }
+
+/* On an upright phone the role stands next to the short film. */
+.showreel__role { display: none; }
+.is-stacked .showreel__role {
+  --from: calc(var(--tall-x) + var(--tall-w) + 22px); --room: calc(100vw - var(--from) - var(--pad));
+  display: flex; align-items: center; position: absolute; left: var(--from); width: var(--room); top: var(--tall-y); height: var(--tall-h); pointer-events: none;
+  font-size: clamp(18px, calc(var(--room) / 6.9), 64px); font-weight: 560; font-stretch: 118%; line-height: 1.06; letter-spacing: -0.035em;
+  opacity: 0; transform: translateY(calc((1 - var(--reel, 1)) * -30px));
+}
+.is-stacked .showreel__role.is-here { opacity: var(--reel, 1); }
+.opening.is-away .showreel__role { visibility: hidden; }
+.is-stacked .hero--deep .hero__role { display: none; }
+.is-stacked .showreel__bar .player__bar { height: 56px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .has-arrived .showreel__name.is-here { animation: name-in 0.9s 0.15s var(--out) backwards; }
+  .has-arrived .showreel__role.is-here { animation: name-in 0.9s 0.3s var(--out) backwards; }
+}
+@keyframes name-in { from { opacity: 0; transform: translateY(18px); } }

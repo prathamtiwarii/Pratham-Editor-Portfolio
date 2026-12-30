@@ -5,14 +5,16 @@
 **Change it:** open `site/content.js` in Notepad, edit, save, refresh the page. Every word, project and link is in that one file.
 
 ## The intro
-The pixel hand, the visitor's one click, the typed words and the portal play once per page load. The words are in `site/content.js`, under INTRO. The typewriter is a real recording, cut into `src/assets/typewriter.mp3` and played by `src/lib/typewriter.ts`. The showreel then starts with its sound on. Browsers keep a page silent until its visitor has clicked. That is why the words are typed after the click and not before it. A link to a section, such as `/#work`, goes straight there without the intro, and `?nointro` at the end of the address leaves it out while you work on the site.
+The pixel hand, the visitor's one click, the typed words and the portal play once per page load. The words are in `site/content.js`, under INTRO. The typewriter is a real recording, cut into `src/assets/typewriter.mp3` and played by `src/lib/typewriter.ts`. Both hero reels then arrive together and start with their sound on. Browsers keep a page silent until its visitor has clicked. That is why the words are typed after the click and not before it. A link to a section, such as `/#work`, goes straight there without the intro, and `?nointro` at the end of the address leaves it out while you work on the site.
 
-## Change the showreel
-1. Copy the new film over `site/media/showreel/showreel.mp4`. The one there is a smaller web copy of your 2026 reel.
-2. Replace the still picture `site/media/showreel/showreel.webp` with the first frame of the new film. The screen flies in with it, so it has to match. If the film opens on black, let both web copies begin at the first bright picture, with the sound cut at the same moment. The reel there now is version 5 of 2026, and its web copies begin at 0:00.93, just before the voice. The `?v=5` behind the names in `content.js` only makes browsers fetch the new film; the files themselves have no number.
-3. Phones play a lighter copy, `site/media/showreel/showreel-phone.mp4`. Replace that too, or remove the `videoPhone` line in `content.js`.
-4. Run `npm run stills`, so the 3D room shows the new still.
-5. For no showreel at all, set `video` and `poster` to `""` in `content.js`, under SHOWREEL.
+## Change the hero reels
+The hero shows two films together: the short one (upright, "Short Form") and the long one (wide, "Long Form"), with a neon line between them. On a computer they stand side by side, on an upright phone one above the other. Both live in one web file with one sound, so they can never drift apart.
+1. Run `npm run pair "short film.mp4" "long film.mp4"`. Both films need the same length and the same sound; the sound is taken from the long one. The originals are only read. It makes `pair.mp4`, the lighter `pair-phone.mp4` for phones and `pair.webp`, their first picture, in `site/media/hero-reels`.
+2. Raise the `?v=` numbers under HERO REELS in `site/content.js`, so browsers fetch the new films.
+3. Run `npm run stills`, so the 3D room shows the new first picture.
+- **The names under the films** are `names` in the same place.
+- **Where everything stands** is measured in `src/lib/pair.ts`; the 3D room and the page both follow it.
+- `pair.mp4` has to stay under 100 MB, GitHub's limit for one file.
 
 ## Projects
 - **Hide or show:** set `show` to `false` or `true`.

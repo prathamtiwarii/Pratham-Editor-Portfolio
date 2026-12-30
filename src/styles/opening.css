@@ -29,16 +29,11 @@
 .hero__tag span.is-on { opacity: 1; }
 .hero__tag.is-flipped span { left: auto; right: 14px; }
 
-/* The film lies exactly over its screen in the room, moved there by the scene. */
-.stage__reel { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; opacity: 0; }
-.stage__reel video { width: 100%; height: 100%; object-fit: contain; }
-
-.opening .showreel { height: 100svh; padding: 0; z-index: 1; }
+/* The page's own films lie exactly over their screens in the room, moved there by the scene. */
+.stage__reel { transform-origin: 0 0; opacity: 0; }
 .opening.is-away .showreel { pointer-events: none; }
 .opening.is-away .showreel__play { outline: 0; }
-.opening .showreel__play { cursor: pointer; }
 .opening.is-away :is(.showreel__play svg, .showreel__message) { opacity: 0; }
-.opening .showreel__message { width: fit-content; max-width: calc(100% - 2 * var(--pad)); margin-inline: auto; padding: 14px 22px; background: var(--void); color: var(--text); top: calc(50% - 26px); bottom: auto; text-align: center; }
 .showreel__bar {
   position: absolute; inset: auto 0 0; padding: 0 var(--pad); bottom: max(40px, calc(28px + env(safe-area-inset-bottom))); opacity: 0;
   transform: translateY(calc((1 - var(--reel)) * 30px));
@@ -67,34 +62,3 @@
 }
 @keyframes hint-in { from { opacity: 0; transform: translateY(-8px); } }
 @keyframes hint-down { 0%, 55%, 100% { transform: none; } 22% { transform: translateY(6px); } }
-
-.showreel__role, .player__bar .showreel__full, .showreel__full { display: none; }
-
-/* An upright phone: the role in large type, the film from edge to edge, and its controls right below it. */
-@media (max-aspect-ratio: 19/20) {
-  .opening .showreel { --half: 28.125vw; --mid: 50lvh; }
-  .showreel__role {
-    display: block; position: absolute; z-index: 1; left: var(--pad); right: var(--pad); bottom: calc(100% - var(--mid) + var(--half) + 24px); pointer-events: none;
-    font-size: min(10.4vw, 7svh, 84px); font-weight: 560; font-stretch: 118%; line-height: 1; letter-spacing: -0.04em; text-wrap: balance;
-    opacity: 0; transform: translateY(calc((1 - var(--reel)) * -30px));
-  }
-  .showreel__role.is-here { opacity: var(--reel); }
-  .opening.is-away .showreel__role { visibility: hidden; }
-  .showreel__bar { inset: calc(var(--mid) + var(--half) + 4px) 0 auto; }
-  .showreel__bar .player__bar { height: 56px; }
-  .showreel__bar .player__bar button:last-child { display: none; }
-  .showreel__bar .player__bar button:nth-last-child(2) { margin-right: -11px; }
-  .showreel__full { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; margin-top: 6px; padding-block: 14px; }
-  .hero--deep .hero__role { display: none; }
-}
-@media (max-aspect-ratio: 19/20) and (prefers-reduced-motion: no-preference) {
-  .has-arrived .showreel__role.is-here { animation: role-in 0.9s var(--out) backwards; }
-  .has-arrived .showreel__bar.is-here .showreel__full { animation: bar-in 0.8s 0.2s var(--out) both; }
-}
-@keyframes role-in { from { opacity: 0; transform: translateY(26px); } }
-/* Very low windows have no room for the large button: the small one in the bar comes back. */
-@media (max-aspect-ratio: 19/20) and (max-height: 580px) {
-  .showreel__full { display: none; }
-  .showreel__bar .player__bar button:last-child { display: grid; }
-  .showreel__bar .player__bar button:nth-last-child(2) { margin-right: 0; }
-}

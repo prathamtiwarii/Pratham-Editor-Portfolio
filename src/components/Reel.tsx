@@ -1,22 +1,39 @@
-import { CornersOut, Play } from "@phosphor-icons/react";
+import { Play } from "@phosphor-icons/react";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { site } from "../content";
 import { bus } from "../lib/bus";
+import { mayStart } from "../lib/motion";
+import { places, tell } from "../lib/pair";
 import { begin } from "../lib/sound";
 import { phoneFull, PlayerBar, toggle, toggleMute, touchFilm, turnWide } from "./PlayerBar";
 import { ScrollHint } from "./ScrollHint";
 import "../styles/player.css";
+import "../styles/showreel.css";
 
 /**
- * The showreel in the 3D room. The picture belongs to the room and lies exactly
- * over its screen; here are the controls, and the film's own manners.
+ * The controls of the two hero films, their names, and their manners. The
+ * pictures belong to the room, or to the flat page behind this section.
  */
-export function Reel({ here, bring, next }: { here: boolean; bring: () => void; next: () => number }) {
+export function Reel({ here, flat, bring, next }: { here: boolean; flat?: boolean; bring?: () => void; next: () => number }) {
+  const root = useRef<HTMLElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [state, setState] = useState<"waiting" | "asking" | "started" | "failed">("waiting");
 
   // The room's own effects have already run, so its video is there.
   useLayoutEffect(() => { video.current = bus.reelVideo; }, []);
+
+  // The window decides where both films stand. The room and the page follow the same numbers.
+  useLayoutEffect(() => {
+    const el = root.current!;
+    const place = () => {
+      bus.pair = places(el.clientWidth, el.clientHeight);
+      tell(document.documentElement, bus.pair);
+    };
+    place();
+    const size = new ResizeObserver(place);
+    size.observe(el);
+    return () => size.disconnect();
+  }, []);
 
   useEffect(() => {
     const film = video.current!;
@@ -34,7 +51,7 @@ export function Reel({ here, bring, next }: { here: boolean; bring: () => void; 
   // It starts by itself, with its sound, once its screen stands still. A browser that refuses gets a play button.
   useEffect(() => {
     if (!here || !site.showreel.video) return;
-    if (bus.opening < 0.8) return setState((s) => (s === "waiting" ? "asking" : s));
+    if (bus.opening < 0.8 || (flat && !mayStart())) return setState((s) => (s === "waiting" ? "asking" : s));
     const film = video.current!;
     begin(film).catch(() => film.error || setState("asking"));
   }, [here]);
@@ -58,7 +75,7 @@ export function Reel({ here, bring, next }: { here: boolean; bring: () => void; 
   };
 
   return (
-    <section className="showreel" id="showreel" aria-label={site.showreel.label} onFocus={() => bus.opening < 0.9 && bring()} onKeyDown={keys}>
+    <section className="showreel" id="showreel" ref={root} aria-label={site.showreel.label} onFocus={() => bus.opening < 0.9 && bring?.()} onKeyDown={keys}>
       <button className="showreel__play" data-cursor={state === "asking" ? "play" : "link"} onClick={() => touchFilm(video.current!)} aria-label="Play or pause the showreel">
         {state === "asking" && <Play weight="fill" />}
       </button>
@@ -66,8 +83,9 @@ export function Reel({ here, bring, next }: { here: boolean; bring: () => void; 
       {state === "failed" && <p className="showreel__message" role="alert">The showreel could not be loaded. The work below is ready to watch.</p>}
       {site.showreel.video && <div className={`showreel__bar ${here ? "is-here" : ""}`}>
         <PlayerBar film={video} full={false} onFull={full} spoken />
-        <button className="button showreel__full" onClick={full}><CornersOut size={20} weight="bold" />{site.showreel.full}</button>
       </div>}
+      <p className={`showreel__name showreel__name--tall ${here ? "is-here" : ""}`}>{site.showreel.names.tall}</p>
+      <p className={`showreel__name showreel__name--wide ${here ? "is-here" : ""}`}>{site.showreel.names.wide}</p>
       <p className={`showreel__role ${here ? "is-here" : ""}`}>{site.hero.role}</p>
       {here && <ScrollHint to={next} />}
     </section>

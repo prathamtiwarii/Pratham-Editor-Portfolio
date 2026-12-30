@@ -7,7 +7,8 @@ import { boxOf, matrixOver } from "./quad";
 import { buildLetters, CAP, DEPTH } from "./letters";
 import { Follow } from "./follow";
 import { picturesOf } from "./pictures";
-import { buildReel } from "./reel";
+import type { Places } from "../lib/pair";
+import { buildReel, type Seat } from "./reel";
 import { dust, letterFace, lightPool, lightSheet, NIGHT, RED } from "./shaders";
 
 const { damp, clamp, lerp } = THREE.MathUtils;
@@ -15,7 +16,8 @@ const smooth = (a: number, b: number, v: number) => THREE.MathUtils.smoothstep(v
 
 export const FOV = 32;
 const SPREAD = 2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-const SCREEN = { w: 8, h: 4.5, y: 2.75, z: -9 };
+/** The two hero films stand here, at the back of the room. */
+const BACK = -9;
 const SWEEP = 6.4;
 
 const DARK = new THREE.Color("#4c4c54");
@@ -28,13 +30,20 @@ const point = new THREE.Vector3();
 
 type Key = [at: number, eye: [number, number, number], aim: [number, number, number]];
 
-/** Camera path for the opening, from the name (0) back to the place in front of the showreel (1). */
-function pathFor(aspect: number, height: number, name: number): Key[] {
+/** In front of the films. The page says where they stand in the window. They hang just high enough that their reflection stays out from behind the controls, and the floor begins below their names. */
+function seatFor(pair: Places, height: number): Seat {
+  const away = pair.stacked ? 20 : 10.4;
+  const ppu = height / (SPREAD * away);
+  const low = Math.max(pair.tall.y + pair.tall.h, pair.wide.y + pair.wide.h);
+  const mirror = (low - height / 2 + (height - low) / 2 + 6) / ppu;
+  const names = ((low + 52) / height - 0.5) * SPREAD * (away + 3);
+  return { away, z: BACK, ppu, y: Math.max(mirror, names) };
+}
+
+/** Camera path for the opening, from the name (0) back to the place in front of the films (1). */
+function pathFor(aspect: number, at: Seat, name: number): Key[] {
   const upright = aspect < 0.95;
-  // All of the film is in the picture, with the menu above it and the controls below.
-  const tall = SCREEN.h / (SPREAD * Math.max(0.5, (height - 72 - 124) / height));
-  const wide = SCREEN.w / (SPREAD * aspect * (upright ? 1 : 0.94));
-  const seat: Key = [1, [0, SCREEN.y, SCREEN.z + Math.max(tall, wide)], [0, SCREEN.y, SCREEN.z - 4]];
+  const seat: Key = [1, [0, at.y, at.z + at.away], [0, at.y, at.z - 4]];
   if (upright) {
     // The name stands on one line here too, from edge to edge, high enough to leave room for the words below.
     const far = (name * 1.075) / (SPREAD * aspect);
@@ -48,7 +57,7 @@ function pathFor(aspect: number, height: number, name: number): Key[] {
   return [
     [0, [-0.9, 1.35, back], [0, 1.72, 0]],
     [0.36, [8.4, 2.15, 9.2], [0.9, 0.95, -0.6]],
-    [0.7, [2.2, 3.75, 3.6], [0, 2.5, SCREEN.z]],
+    [0.7, [2.2, 3.75, 3.6], [0, 2.5, BACK]],
     seat,
   ];
 }
@@ -122,7 +131,7 @@ export function Opening({ bus, word, projects, light }: { bus: Bus; word: string
     [set.specks, set.wear, set.sheet, set.dust, set.floorRed, set.wall].forEach((d) => d.dispose());
   }, [set]);
 
-  const reel = useMemo(() => buildReel(SCREEN.w, SCREEN.h, gl.capabilities.getMaxAnisotropy()), [gl]);
+  const reel = useMemo(() => buildReel(gl.capabilities.getMaxAnisotropy()), [gl]);
   useEffect(() => () => reel.dispose(), [reel]);
 
   const glide = useRef(new Follow(1));
@@ -152,7 +161,8 @@ export function Opening({ bus, word, projects, light }: { bus: Bus; word: string
     if (s.path < 0.3) s.name += dt;
     s.px = damp(s.px, bus.pointer.inside ? bus.pointer.x : 0, 3, dt);
     s.py = damp(s.py, bus.pointer.inside ? bus.pointer.y : 0, 3, dt);
-    const keys = pathFor(aspect, size.height, set.right - set.left);
+    const seat = seatFor(bus.pair, size.height);
+    const keys = pathFor(aspect, seat, set.right - set.left);
     let i = 0;
     while (i < keys.length - 2 && s.path > keys[i + 1][0]) i++;
     const [from, to] = [keys[i], keys[i + 1]];
@@ -183,7 +193,7 @@ export function Opening({ bus, word, projects, light }: { bus: Bus; word: string
     // The letters are under the floor while the film has the room, and rise as the camera leaves it.
     name.current!.position.y = -1.8 * smooth(upright ? 0.28 : 0.46, upright ? 0.86 : 0.84, s.path);
 
-    reel.update(bus, s.path, dt, SCREEN, upright);
+    reel.update(bus, s.path, dt, seat, { w: size.width, h: size.height }, upright);
     // In front of the film the wall only holds the film's own light. For the name it is the grey studio again.
     const alone = smooth(0.35, 0.92, s.path);
     set.wall.uniforms.uColor.value.copy(WALL).lerp(reel.tint, alone);
@@ -191,7 +201,7 @@ export function Opening({ bus, word, projects, light }: { bus: Bus; word: string
     if (bus.reel) {
       const show = reel.shown;
       if (show > 0.001) {
-        bus.reel.style.transform = matrixOver(1280, 720, reel.corners().map((p) => {
+        bus.reel.style.transform = matrixOver(size.width, size.height, reel.corners(size, seat).map((p) => {
           p.project(view);
           return { x: ((p.x + 1) / 2) * size.width, y: ((1 - p.y) / 2) * size.height };
         }));
@@ -315,7 +325,7 @@ export function Opening({ bus, word, projects, light }: { bus: Bus; word: string
       </mesh>
       <points geometry={set.specks} material={set.dust} renderOrder={4} />
 
-      <mesh position={[0, SCREEN.y + 0.2, SCREEN.z - 3]} material={set.wall}>
+      <mesh position={[0, 2.95, BACK - 3]} material={set.wall}>
         <planeGeometry args={[28, 15]} />
       </mesh>
       <primitive object={reel.group} />

@@ -1,3 +1,5 @@
+import { places, type Places } from "./pair";
+
 /**
  * What the page and the 3D scene tell each other. Plain values, read once per
  * frame, so scrolling and pointer moves never re-render React.
@@ -24,7 +26,9 @@ export type Bus = {
   film: HTMLElement | null;
   feature: HTMLElement | null;
   video: HTMLVideoElement | null;
-  /** The showreel, laid exactly over its screen. */
+  /** Where the two hero films stand in the window. */
+  pair: Places;
+  /** The hero films, laid exactly over their screens. */
   reel: HTMLElement | null;
   reelVideo: HTMLVideoElement | null;
   /** The part of the page that lies over the room. */
@@ -89,6 +93,7 @@ export const bus: Bus = {
   film: null,
   feature: null,
   video: null,
+  pair: places(window.innerWidth, window.innerHeight),
   reel: null,
   reelVideo: null,
   view: null,

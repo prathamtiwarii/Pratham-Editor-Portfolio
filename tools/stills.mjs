@@ -31,7 +31,7 @@ await Promise.all(site.projects.filter((p) => p.show).map(async (p) => {
 }));
 if (site.showreel.poster) {
   const poster = join(root, "site", site.showreel.poster.split("?")[0]);
-  out.showreel = { poster: data(await grab(["-i", poster, "-vf", "scale=1600:-2", ...webp(80)])), tint: [90, 80, 120] };
+  out.showreel = { poster: data(await grab(["-i", poster, "-vf", "scale=2126:-2", ...webp(80)])), tint: [90, 80, 120] };
 }
 writeFileSync(join(root, "site/stills.js"), `window.STILLS=${JSON.stringify(out)};\n`);
 console.log(`site/stills.js: ${Object.keys(out).length} pictures, ${(readFileSync(join(root, "site/stills.js")).length / 1e6).toFixed(2)} MB`);

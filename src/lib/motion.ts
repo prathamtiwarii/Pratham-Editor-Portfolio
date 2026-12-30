@@ -55,3 +55,6 @@ export function riseLines(target: Element, vars: gsap.TweenVars = {}) {
       }),
   });
 }
+
+/** Data saver and reduced motion both mean: nothing starts by itself. */
+export const mayStart = () => !prefersReduced() && !(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;

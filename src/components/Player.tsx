@@ -14,11 +14,9 @@ type Props = {
   frameClass?: string;
   /** Listen for shortcuts on the whole page, used by the full screen theatre. */
   globalKeys?: boolean;
-  /** Nobody pressed play on this film, so the browser may hold back its sound. */
-  alone?: boolean;
 };
 
-export function Player({ src, poster, title, format, duration, frameClass = "", globalKeys, alone }: Props) {
+export function Player({ src, poster, title, format, duration, frameClass = "", globalKeys }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [full, setFull] = useState(false);
@@ -83,7 +81,7 @@ export function Player({ src, poster, title, format, duration, frameClass = "", 
         />
         {failed && <p className="player__error" role="alert">This film could not be loaded. Check that the video file is still in its folder.</p>}
       </div>
-      <PlayerBar film={video} full={full} duration={duration} onFull={toggleFull} spoken={alone} />
+      <PlayerBar film={video} full={full} duration={duration} onFull={toggleFull} />
     </div>
   );
 }

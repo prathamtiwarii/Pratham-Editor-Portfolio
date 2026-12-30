@@ -160,3 +160,29 @@ export const dust = (head: THREE.IUniform<number>) =>
       }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
   });
+
+/** A neon tube: a bright core in the site's red with its glow around it, or its reflection. Sizes are pixels of the window. */
+export const neon = (mirror = false) =>
+  make(
+    { uSize: { value: new THREE.Vector2(1, 1) }, uTube: { value: new THREE.Vector2(1, 1) }, uGrow: { value: 1 }, uPower: { value: 0 } },
+    /* glsl */ `
+    uniform vec2 uSize, uTube; uniform float uGrow, uPower;
+    void main() {
+      vec2 p = (vUv - 0.5) * uSize;
+      vec2 half_ = uTube * 0.5;
+      float r = min(half_.x, half_.y);
+      vec2 reach = max((half_ - r) * (half_.x > half_.y ? vec2(uGrow, 1.0) : vec2(1.0, uGrow)), 0.0);
+      float d = length(max(abs(p) - reach, 0.0)) - r;
+      float core = 1.0 - smoothstep(-0.8, 0.8, d);
+      float hot = 1.0 - smoothstep(-r, -r * 0.1, d);
+      float out_ = max(d, 0.0);
+      float fade = (1.0 - smoothstep(30.0, 88.0, out_));
+      float glow = (exp(-out_ * 0.22) * 0.42 + exp(-out_ * 0.06) * 0.16) * fade;
+      vec3 red = vec3(1.0, 0.044, 0.028);
+      vec3 c = mix(red, vec3(1.0, 0.52, 0.42), hot * 0.75) * core + red * glow * (1.0 - core);
+      ${mirror ? "c *= 0.5 * exp(vWorld.y * 0.9) * step(vWorld.y, 0.0);" : ""}
+      gl_FragColor = vec4(c * uPower, 1.0);
+      #include <colorspace_fragment>
+    }`,
+    { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: mirror ? THREE.DoubleSide : THREE.FrontSide },
+  );

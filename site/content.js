@@ -22,18 +22,18 @@ window.SITE = {
     ],
   },
 
-  /* ---------- 2. SHOWREEL: to change it, put in a new MP4 ----------
-     a) Copy your film to   site/media/showreel/showreel.mp4
-     b) Set video to        "media/showreel/showreel.mp4"
-     poster is the film's own first frame. The screen flies in with it, then the film plays on from there. */
+  /* ---------- 2. HERO REELS: the short and the long film side by side ----------
+     Both films live in one file with one sound, so they always run together.
+     To change them run:  npm run pair "short film.mp4" "long film.mp4"
+     Both films need the same length and the same sound. */
   showreel: {
     label: "SHOWREEL / 2026",
-    video: "media/showreel/showreel.mp4?v=5",
-    // A lighter copy for phones. Optional: without it phones play the film above.
-    videoPhone: "media/showreel/showreel-phone.mp4?v=5",
-    poster: "media/showreel/showreel.webp?v=5",
-    // Under the film: the button on phones, and the small hint that there is more below.
-    full: "Watch full screen",
+    video: "media/hero-reels/pair.mp4?v=1",
+    // A lighter copy for phones.
+    videoPhone: "media/hero-reels/pair-phone.mp4?v=1",
+    poster: "media/hero-reels/pair.webp?v=1",
+    // The name under each film, and the small hint that there is more below.
+    names: { tall: "Short Form", wide: "Long Form" },
     down: "Scroll down",
     emptyMessage: "The 2026 showreel is still in the edit. The work below is ready to watch.",
   },
